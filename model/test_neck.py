@@ -16,8 +16,8 @@ HEAD = (300.0, (0.0, TILT_Y, TILT_Z + 40.0))
 def test_the_head_interface_publishes_the_fixed_frame_and_tilt_then_pan_order():
     """#902's functional anchors, from the accepted Stage 3 coordinates; anatomy alignment remains #874's gate."""
     frame = stages.align(*neck.HEAD_FRAME)
-    assert frame[:3, 3] == pytest.approx((0, -150, 177))
-    for drive, point in (("tilt", (0, -73.4, 128.3)), ("pan", (0, -73.4, 155.5)), ("jaw", (0, -89.94144, 135.39269))):
+    assert frame[:3, 3] == pytest.approx((0, -150, 201))
+    for drive, point in (("tilt", (0, -73.4, 152.3)), ("pan", (0, -73.4, 179.5)), ("jaw", (0, -89.94144, 159.39269))):
         local, axis = neck.HEAD_AXES[drive]
         assert (frame @ np.r_[local, 1])[:3] == pytest.approx(point)
         assert tuple(axis) == (g.Z if drive == "pan" else g.X)
@@ -272,17 +272,16 @@ def test_the_leads_leave_the_tubes_foot_in_a_bend_that_never_flexes(report):
 
 def test_the_neck_tube_stands_on_the_cervical_canals_line_from_its_socket_to_the_canals_top():
     """#1075, ADR 0030: the tube's axis is the path's long span, which the vertebrae's canals are fitted on
-    (model/skeleton/fit.py canal_y), its top the canal's top; its foot stands over the Torso's floor, under the lid,
-    and its two cross screws lie inside the tube's length, the socket's under the lid."""
+    (model/skeleton/fit.py canal_y), its top the canal's top; its foot stands over the Torso's lid, the neck's floor
+    (#879), and its two cross screws lie inside the tube's length, the socket's under the Torso's top rib."""
     from model.skeleton import fit
 
     for s in (20.0, 60.0, neck.TUBE[2]):  # over C7's foot, where the fit's path starts
         x, y, z = neck.tube_at(s)
         assert x == 0 and y == pytest.approx(fit.canal_y(z))
     assert neck.tube_at(neck.TUBE[2]) == pytest.approx(neck.TUBE_TOP) and neck.TUBE_TOP[1:] == neck.CERVICAL_PATH[3]
-    lid = base.TORSO[2][1] - base.LID_T
-    assert neck.MOUNT_Z[0] < neck.TUBE_FOOT[2] < lid
-    assert neck.tube_at(neck.TUBE_SCREWS[0])[2] + 2.75 < lid  # its head, under the lid
+    assert neck.MOUNT_Z[0] < neck.TUBE_FOOT[2]
+    assert neck.tube_at(neck.TUBE_SCREWS[0])[2] + 2.75 < base.TORSO[2][1]  # its head, inside the ribcage
     assert all(3.0 < s < neck.TUBE[2] - 3.0 for s in neck.TUBE_SCREWS)
 
 

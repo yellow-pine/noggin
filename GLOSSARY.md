@@ -30,9 +30,10 @@ the eyes Core against its back; not part of the whole Mech.
 _Avoid_: base, desk stand, jig
 
 **Torso**:
-The Mech's base, a box pedestal under its lid: holding the pack lying low, the switch board and the power-path
-board, and nothing else (#858); the neck socket stands on its floor, the neck tube rising from it through the lid to
-the head, the neck cable up inside it; its bottom is the foot the Mech stands on.
+The Mech's base, inside Morty's shirt: a ribcage of primitives on a floor plate, its foot, the plane his Skin is
+cut at; its lid lies over a storey on the foot that holds the pack, the switch board and the power-path board, and
+nothing else (#858, #879); the neck socket stands on the lid, the neck tube rising from it to the head, the neck
+cable up inside it.
 _Avoid_: base plate, body, stand
 
 **Head variant**:
@@ -375,7 +376,7 @@ A part we print, by our name (model/printed); the Skeleton's:
 - upper lid, lower lid: an eye's two lids; lid bar: the upper lid's Bar from its lid Horn; lid link: the lower lid's,
   from the same Horn's inner hole;
 - test stand: the Test stand;
-- torso: the Torso; torso lid: its lid; neck socket: bolted on the Torso's floor, holding the Neck tube's foot;
+- torso: the Torso; torso lid: its lid, the neck's floor; neck socket: bolted on the lid, holding the Neck tube's foot;
   cervical carrier: fixed on the Neck tube's top, the nod plate's trunnions and the tilt's reaction anchor on it;
 - cranium tray: on the gimbal frame's plate, up into the realistic skull's cranium, both Cores lying on it and the hub
   on its riser at the back of the skull base;

@@ -109,10 +109,10 @@ def cervical_carrier():
 
 
 def neck_socket():
-    """#1075: the neck tube's foot on the Torso's floor: a tower that grips the tube from its foot up through the
-    lid's slot to C7's foot, on a flange under four M3 (nk.SOCKET_SCREWS, #1062), and one M3 across tower and tube
-    against the pan servo's stall. Under the tube's foot the tower is open to L, and the flange slotted, so the leads
-    turn out of the bore and lie on the floor."""
+    """#1075: the neck tube's foot on the Torso's lid (#879): a tower that grips the tube from its foot up to C7's
+    foot, on a flange under four M3 (nk.SOCKET_SCREWS, #1062), and one M3 across tower and tube against the pan
+    servo's stall. Under the tube's foot the tower is open to L, and the flange slotted, so the leads turn out of the
+    bore and lie on the lid, to its hole down to the storey."""
     from model.printed import base  # here: its pack cradle's rim, which the tower's back stands over
 
     (x0, x1), (y0, y1), t = nk.SOCKET_FLANGE
