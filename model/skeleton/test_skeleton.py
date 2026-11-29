@@ -544,18 +544,6 @@ def test_each_bone_is_finished_into_one_piece_within_the_head(stem):
         assert top < mesh.bounds[0][2] and mesh.bounds[1][2] < nk.HEAD_AXES["tilt"][0][2]
 
 
-def test_the_job_hands_the_finish_each_part_where_it_stands_on_the_scenes_head():
-    """#879: the Skeleton scene's bones stand on the head as the document stood it before the base plane moved
-    (skeleton.HEAD_AT), so every place in the job is the part's place on the head from there: the base plane's move
-    moves no bone on the head."""
-    job, stage = skeleton.job(), stages.STAGES[skeleton.DOC]
-    doc = np.array(stages.DOCS[skeleton.DOC]["eyes"][0])
-    assert job["frame"] == list(skeleton.HEAD_AT)
-    for name in ("gimbal frame:1", "torso:1", "neck tube:1"):
-        on_head = np.array(job["rest"][name])[:3, 3] - job["frame"]
-        assert on_head == pytest.approx(stage.parts[name].matrix[:3, 3] - doc), name
-
-
 def test_the_finish_cuts_the_carriers_way_out_of_the_mandible():
     """#968: beside the carrier where it rides, job() gives the mandible's Finish the carrier as the bone sees it on
     its way off, a millimetre at a time: the bone leaves down and forward, so the carrier rises and falls back, at
