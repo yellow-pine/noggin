@@ -69,7 +69,7 @@ def test_a_stock_horn_and_its_printed_adapter_share_one_real_motor_joint(tmp_pat
     for name in ("stock:1", "adapter:1"):
         expected = neck.linkage.rotation(g.Z, 20) @ parts[name].matrix
         assert pose.parts[name] == pytest.approx(expected)
-    monkeypatch.setitem(stages.STAGES, doc, stage)
+    monkeypatch.setitem(stages.WEIGHED, doc, stage)
     spec = mjcf.spec(doc, collide=False)
     spec.modelfiledir = mjcf.BUILD
     model = spec.compile()
@@ -129,7 +129,7 @@ def test_a_direct_servo_in_mujoco_drives_its_joint_and_riders_with_the_physical_
         direct=stages.Direct("pan pivot", ["plate:1", "head:1"], sign),
     )
     doc = "mech-back-mechanical"
-    monkeypatch.setitem(stages.STAGES, doc, stages.Doc(doc, parts, {"pan horn": horn}))
+    monkeypatch.setitem(stages.WEIGHED, doc, stages.Doc(doc, parts, {"pan horn": horn}))
     spec = mjcf.spec(doc, collide=False)
     spec.modelfiledir = mjcf.BUILD
     model = spec.compile()
@@ -183,7 +183,7 @@ def test_a_moving_case_reduction_drives_the_real_motor_joint_and_reads_the_bar_a
     )
     doc = "mech-back-mechanical"
     stage = stages.Doc(doc, parts, {"tilt horn": horn})
-    monkeypatch.setitem(stages.STAGES, doc, stage)
+    monkeypatch.setitem(stages.WEIGHED, doc, stage)
     assert solve(0.5)[0] - solve(-0.5)[0] == pytest.approx(0.4, abs=1e-3)
     posed = stages.pose(stage, "tilt horn", command)
     assert posed.joints["tilt pivot"] == pytest.approx(-solve(command)[0], abs=0.01)

@@ -103,14 +103,14 @@ def test_the_exporter_cuts_the_mandibles_two_pockets_for_its_hold_on_the_jaw():
     assert all(np.array(frame)[:3, 2] == pytest.approx((0.0, 1.0, 0.0)) for _, frame in pockets)
 
 
-def test_the_finish_of_a_document_that_wears_the_shells_carves_its_worn_bones_round_them():
-    """#850: job() takes the document to finish the bones for. The documents wear the eyeball caps alone
-    (g.SKINS), so those are all a worn bone is carved round; for one that wears Morty's Shells too (review.worn())
-    each bone gets every Shell as it sees it over every pose: the chin once from the mandible, which it rides, and
-    the face wherever the jaw's travel puts it."""
+def test_the_finish_of_the_document_that_wears_the_shells_carves_its_worn_bones_round_them():
+    """#850: the realistic Stage 3 wears Morty's Shells (g.SKINS), so its own job() hands each bone every Shell as it
+    sees it over every pose, with the eyeball caps: the chin once from the mandible, which it rides, and the face
+    wherever the jaw's travel puts it. The review's document (review.worn()) wears the same. Until #850's SKINS PR the
+    document wore the caps alone and this read a copy that wore the Shells."""
     caps = {f"{s} eyeball cap:1" for s in "LR"}
-    assert {n for kinds in skeleton.job()["bones"].values() for n, _ in kinds["skins"]} == caps
-    worn = skeleton.job(review.worn())["bones"]
+    worn = skeleton.job()["bones"]
+    assert set(review.worn().parts) == set(stages.STAGES[skeleton.DOC].parts)
     morty = {f"morty {n}:1" for n in g.SHELLS["morty"]}
     for bone in ("skull", "mandible"):
         assert {n for n, _ in worn[bone]["skins"]} == caps | morty
@@ -285,15 +285,6 @@ def test_the_calvaria_sits_on_a_seat_at_each_boss(skull, cap, spot, solids):
         assert (solids[cap] ^ m3.Manifold.sphere(sk.BALL_R + 0.05, 48).translate(at)).volume() > 0
 
 
-@pytest.fixture(scope="module")
-def wearing():
-    """{worn bone: its solid} as the Finish leaves it for a document that wears Morty's Shells (review.worn()), which
-    `just ours` writes in skeleton.WEARING: no document wears them yet (g.SKINS), so its worn bones are carved round
-    the eyeball caps alone. Built there, not here: CI's Model shards have no Blender, Convex has (#1122)."""
-    meshes = {s: trimesh.load(os.path.join(skeleton.WEARING, f"{s}.stl"), force="mesh") for s in g.WORN.values()}
-    return {stem: shells._solid(mesh.vertices, mesh.faces) for stem, mesh in meshes.items()}
-
-
 def _seated(bone, seat):
     """Whether `bone` (a solid) has `seat` cut in it, read in the Seat's own frame, z out of the bone. No bone stands
     in front of the Seat's face as far round as its flat, so the Shell's boss comes down onto it free. The face is
@@ -331,24 +322,16 @@ EACH_SEAT = pytest.mark.parametrize("seat", SKIN_SEATS, ids=lambda s: f"{s.shell
 @EACH_SEAT
 def test_a_skins_seat_in_bone_is_a_flat_a_flush_pocket_and_three_grooves(seat, worn, solids):
     """#850: each Seat a Skin has in bone (model/skin.py SEATS) is cut (_seated()) in the bare copy of its carrier
-    and in the worn one."""
+    and in the worn one. The worn one is carved a moving part's room clear of every Shell the document wears, and the
+    Shell's own boss stands a Seat's gap over the Seat's face: carved round, the face went from under it, with the
+    grooves and half the bone round the pocket (measured: all eight). The carve stops at each Seat's own disc
+    (export.spared()), so the Seat is cut there as in the bare copy."""
     _seated(solids[g.WORN[seat.carrier] if worn else seat.carrier], seat)
 
 
 @pytest.mark.model
 @pytest.mark.bones
-@EACH_SEAT
-def test_the_carve_round_the_shells_leaves_each_seat_in_bone_alone(seat, wearing):
-    """#850: finished for a document that wears Morty's Shells, a worn bone is carved a moving part's room clear of
-    every Shell, and the Shell's own boss stands a Seat's gap over the Seat's face: carved round, the face went
-    from under it, with the grooves and half the bone round the pocket (measured: all eight). The carve stops at
-    each Seat's own disc (export.spared()), so the Seat is cut there as in the bare copy (_seated())."""
-    _seated(wearing[g.WORN[seat.carrier]], seat)
-
-
-@pytest.mark.model
-@pytest.mark.bones
-def test_the_worn_mandible_clears_the_faces_edge_under_the_jaw_all_the_way_open(wearing):
+def test_the_worn_mandible_clears_the_faces_edge_under_the_jaw_all_the_way_open(solids):
     """#850: as the jaw opens wide the face's edge under the jaw comes up between the bone and the chin's wall.
     Carved round the caps alone, the worn mandible's lower front edge ran into it from about 19 of the jaw's 25 deg
     (42.7 mm3 shared wide open, measured). Finished for a document that wears the Shells, the bone shares nothing
@@ -356,7 +339,7 @@ def test_the_worn_mandible_clears_the_faces_edge_under_the_jaw_all_the_way_open(
     the five places its Finish carves it at too: 1.1 mm wide open, where the carve stops at the chin's Seat, whose
     disc it leaves (the test above; 1.6 were the Seat not there, measured). Exact solids, the face as the bone sees
     it, the part of it within reach of the bone."""
-    stage, bone = review.worn(), wearing[g.WORN["mandible"]]
+    stage, bone = stages.STAGES[skeleton.DOC], solids[g.WORN["mandible"]]
     face = trimesh.load(stages.stl("morty face"), force="mesh")
     face = shells._solid(face.vertices, face.faces)
     eyes, name = stages.align(*stages.DOCS[skeleton.DOC]["eyes"]), f"{g.WORN['mandible']}:1"
@@ -563,15 +546,25 @@ def test_the_finish_cuts_the_carriers_way_out_of_the_mandible():
 @pytest.mark.model
 @pytest.mark.bones
 @pytest.mark.parametrize("stem", ("mandible", g.WORN["mandible"]))
-def test_the_mandible_comes_off_its_carrier(stem):
+def test_the_mandible_comes_off_its_carrier(stem, solids):
     """#968 (Cansin, 2026-11-28, #893's sixth round): the one-piece mandible comes off the Mech along skeleton.OFF,
     its Shells off first. A millimetre at a time over that way, no part of the Mech and nothing of its skull stands
     in the finished bone, to a voxel and a depth's own tolerance (the carrier reads 0.87 mm in it where it rides, at
-    the Finish's rounded corners): the Finish cut the carrier's way out of it as well as the carrier."""
+    the Finish's rounded corners): the Finish cut the carrier's way out of it as well as the carrier. The depth
+    under the bone's outer skin (envelope.Skin) finds the points to look at; each is then read on the exact solid,
+    inside it by a ray's crossings and as deep as its nearest surface, inner ones too: carved round the Shells, the
+    worn mandible's carrier way is closed to the outer skin's grid, which read the carrier 1.94 mm deep in it 3 mm
+    along, sharing exactly what it shares with the bare bone there (1.42 mm3, measured; #850)."""
     doc, (way, far) = skeleton.DOC, skeleton.OFF["mandible"]
     head = np.linalg.inv(stages.align(*stages.DOCS[doc]["eyes"]))
     mesh = trimesh.load(stages.stl(stem), force="mesh")
     bone, (lo, hi) = envelope.Skin(mesh), mesh.bounds
+    surface = cKDTree(shells._points(mesh.triangles, 0.2))
+
+    def exact(p):  # odd crossings of a ray out of the bone: inside it
+        inside = len(solids[stem].ray_cast(tuple(p), tuple(p + (0.31, 0.17, 400.0)))) % 2
+        return float(surface.query(p)[0]) if inside else 0.0
+
     skull = "skull" if stem == "mandible" else g.WORN["skull"]
     clouds = {skull: shells._points(trimesh.load(stages.stl(skull), force="mesh").triangles, 1.0)}
     for name, part in stages.STAGES[doc].parts.items():
@@ -584,7 +577,8 @@ def test_the_mandible_comes_off_its_carrier(stem):
             seen = cloud - mm * np.array(way)  # as the bone sees it, that far on its way
             seen = seen[((seen > lo) & (seen < hi)).all(axis=1)]
             least = max(skeleton.PITCH + SKIN_TOL, stuck.get(name, (0.0,))[0])
-            if len(seen) and (deep := float(bone.depth(seen).max())) > least:
+            near = seen[bone.depth(seen) > least] if len(seen) else seen
+            if len(near) and (deep := max(map(exact, near))) > least:
                 stuck[name] = (round(deep, 2), float(mm))
     assert stuck == {}
 

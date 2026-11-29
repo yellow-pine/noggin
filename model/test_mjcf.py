@@ -9,7 +9,7 @@ import pytest
 import trimesh
 
 from model import geometry as g
-from model import gimbal, mjcf, stages
+from model import gimbal, mjcf, skin, stages
 
 pytestmark = pytest.mark.model
 PENETRATION_MM = 0.05
@@ -152,8 +152,9 @@ def test_mujoco_plays_no_bone_and_loads_every_mesh_within_its_stl_limit(doc):
 @pytest.mark.parametrize("doc", grouped(g.SIMULATED))
 def test_every_part_sits_where_stages_places_it(doc):
     """The tracer (#147): every part is a MuJoCo body whose placement, after MuJoCo's own forward kinematics, puts its
-    mesh's bounding-box corners within 0.1 mm of model/stages.py's pose at 0 degrees (the document's frame is MuJoCo's)."""
-    stage = stages.STAGES[doc]
+    mesh's bounding-box corners within 0.1 mm of model/stages.py's pose at 0 degrees (the document's frame is MuJoCo's),
+    with the Skin physics weighs on it (stages.WEIGHED, #850)."""
+    stage = stages.WEIGHED[doc]
     model, data = forward(doc)
     placed = {n: p.matrix for n, p in stage.parts.items()}  # pose()'s at 0 deg
     assert {model.body(i).name for i in mjcf.parts(model)} == set(placed)  # a bone's load is no part
@@ -338,10 +339,25 @@ def test_a_quiet_but_stalled_pose_fails_and_restores_the_callers_contact_flags()
 def test_every_part_weighs_its_mass_spread_over_its_pieces():
     """Each part's CoACD pieces share its mass from its mesh (mjcf.mass) by volume; a Skin's drawn Shells (model/skin.py
     DRAWN) weigh theirs on their drawn mesh (#830)."""
-    model, stage = built(DOC), stages.STAGES[DOC]
+    model, stage = built(DOC), stages.WEIGHED[DOC]
     for name, part in stage.parts.items():
         grams = mjcf.mass(mjcf._mesh(part.file, part.clip), part.material)
         assert model.body(name).mass[0] * 1000 == pytest.approx(grams, abs=0.01), name
+
+
+def test_the_sim_weighs_mortys_skin_on_the_bare_mechanical_mech():
+    """#850: the mechanical Mech is drawn bare (Cansin, 2026-11-28, #893's tenth round), and physics weighs the Skin
+    its realistic document wears on it (stages.WEIGHED): each of Morty's Shells a body, colliding with nothing, so the
+    servos, the magnets' holds and the tip-over margin (model/mujoco_report.py) carry it. With it on, the head the tilt
+    turns is heavier than the bare head (mjcf.head)."""
+    model, morty = built(DOC), [f"morty {n}:1" for n in g.SHELLS["morty"]]
+    assert not set(morty) & set(stages.STAGES[DOC].parts) and set(morty) <= set(stages.WEIGHED[DOC].parts)
+    for name in morty:
+        geoms = [i for i in range(model.ngeom) if model.geom_bodyid[i] == model.body(name).id]
+        assert geoms and not any(model.geom_contype[geoms] | model.geom_conaffinity[geoms]), name
+    (worn, _), (bare, _) = mjcf.head(DOC, model), mjcf.head(DOC, model, bare=True)
+    riding = [n for n in morty if skin.MOTION[skin.region(n.removesuffix(":1"))]]  # all but the shirt, on the Torso
+    assert worn - bare == pytest.approx(sum(model.body(n).mass[0] * 1000 for n in riding), abs=0.01)
 
 
 @pytest.mark.parametrize("stem", sorted(mjcf.MAX_PIECES))

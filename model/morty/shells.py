@@ -1,5 +1,5 @@
 """Morty's Skin, cut from his Sculpt (GLOSSARY Skin, Shell; docs/adr/0027, #850). shells() is every Shell in the head's
-frame at rest, mm, which `just ours` writes beside our parts (write()). No document wears them yet (g.SKINS, #850).
+frame at rest, mm, which `just ours` writes beside our parts (write()). The realistic Stage 3 wears them (g.SKINS, #850).
 
 The Sculpt is placed on the Mech's eyes (morty.placed()) and cut at the base plane, the documents' z 0. Its outer
 skin's own triangles stay the Skin's outside. The outer skin is what the open air reaches (outer()): behind each brow

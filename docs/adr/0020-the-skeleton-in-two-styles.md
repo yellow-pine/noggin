@@ -13,6 +13,11 @@
 > printer). Read "every gate" below as the mechanical one's.
 > Amended 2026-11-04 (#873, ADR 0025): the realistic Skeleton's bones are authored in the Skeleton scene and finished
 > by Blender round the Mech; still visual only.
+> Amended 2026-11-29 (#850): Morty's Skin is worn on the realistic Stage 3 alone, the mechanical one shown bare
+> (Cansin, #893's tenth round). Physics still runs on the mechanical documents, and weighs the Skin the realistic document
+> wears on them (`stages.WEIGHED`): each Shell rides its carrier, weighed and held on its Seats, colliding with
+> nothing, as the finished bones ride theirs as loads. Not taken: simulating the realistic Stage 3, whose Bones weigh
+> less than the mechanical parts they are carved from.
 
 Every Skeleton part is drawn in two styles behind one switch: plain (boxes and cylinders) and as Bones (GLOSSARY),
 with the same interfaces (bores, pockets, seats, sockets) in both, and each head variant is built twice from the same

@@ -108,7 +108,7 @@ def stamp(doc):
     if carriers <= stages.STAGES[doc].parts.keys() and mjcf.finished():  # the bones mjcf.spec loads it with
         paths += [stages.stl(stem) for stem in geometry.SKULL]
     for path in [p for p in paths if not os.path.basename(p).startswith("test_")] + sorted(
-        {p.file for p in stages.STAGES[doc].parts.values()}
+        {p.file for p in stages.WEIGHED[doc].parts.values()}  # what mjcf.spec weighs: a Skin it is drawn without too
     ):
         h.update(os.path.relpath(path, stages.REPO).encode() + b"\0" + open(path, "rb").read())
     return h.hexdigest()

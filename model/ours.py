@@ -9,7 +9,6 @@ own process before the model reads them: CadQuery's OCCT threads must not be run
 
 import functools
 import os
-import shutil
 import sys
 
 import cadquery as cq
@@ -22,6 +21,7 @@ from model.render import scene
 
 SHAPES = {**printed.PARTS, **printed.COUPONS, **envelopes.ENVELOPES}
 PRINTS = [*printed.PARTS, *printed.COUPONS]  # what `just stl` writes
+SCULPTED = {f"{skin} {n}" for skin, names in geometry.SHELLS.items() for n in names}  # meshes: shells.write() cuts them
 BUILD = os.path.join(stages.REPO, "model", "build")
 
 
@@ -41,12 +41,13 @@ def printable(stem, path):
 
 def stage_step(doc, path):
     """The document at neutral as one STEP assembly at `path` (returned): every part's shape at its placement (model/stages.py),
-    in its Theme's colour (or the hardware's grey). The skull's bones are meshes (geometry.BONES): their STLs alone."""
+    in its Theme's colour (or the hardware's grey). The skull's bones and the Shells cut from a Sculpt are meshes
+    (geometry.BONES, geometry.SHELLS): their STLs alone."""
     shape = functools.cache(lambda stem: SHAPES[stem]())
     asm = cq.Assembly(name=doc)
     for name, part in stages.STAGES[doc].parts.items():
         stem = stages.stem(part.file)
-        if stem in geometry.BONES:
+        if stem in geometry.BONES or stem in SCULPTED:
             continue
         trsf = gp_Trsf()
         trsf.SetValues(*part.matrix[:3].flatten().tolist())
@@ -70,14 +71,12 @@ if __name__ == "__main__":
         shells.write()  # Morty's Skin, cut from his Sculpt
         print(f"{sum(map(len, geometry.SHELLS.values()))} Shells in {os.path.relpath(stages.OURS, stages.REPO)}")
         if skeleton.blender():
-            skeleton.finish()  # round the parts just written
-            skeleton.finish(skeleton.WEARING, skeleton.worn())  # and for a document that wears the Shells (#1122)
-            print(f"{len(geometry.BONES)} bones in {os.path.relpath(stages.OURS, stages.REPO)}, and worn in wearing/")
+            skeleton.finish()  # round the parts and the Shells just written
+            print(f"{len(geometry.BONES)} bones in {os.path.relpath(stages.OURS, stages.REPO)}")
         else:  # a stale bone would pass the tests that should skip
             for stem in geometry.BONES:
                 if os.path.exists(stages.stl(stem)):
                     os.remove(stages.stl(stem))
-            shutil.rmtree(skeleton.WEARING, ignore_errors=True)
             print(f"no Blender at {skeleton.BLENDER}: the bones are left unfinished, CI finishes them")
     elif what == "stl":
         write(os.path.join(BUILD, "stl"), PRINTS, ".stl", printable)
