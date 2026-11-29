@@ -532,7 +532,7 @@ at=Matrix.Diagonal((7.13, 7.13, 7.13, 1.0))
 at.translation=(-1200,5000,-600)
 corners=[(x,y,z) for x in (-.5,.5) for y in (-.5,.5) for z in (-.5,.5)]
 quads=[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)]
-surfaces={role:[[(100+x,200+y,z+w) for x,y,w in corners],quads] for role,z in (('head',330),('torso',300))}
+surface=[[(100+x,200+y,z+w) for z in (330,300) for x,y,w in corners],[[i+8*k for i in q] for k in (0,1) for q in quads]]
 # the head's frame: the torso box under the collar, 70 mm behind the eyes, the head box over it
 head=Matrix.Translation((487,70-6426,-1729))
 bpy.ops.mesh.primitive_cube_add(size=1)
@@ -554,7 +554,7 @@ job={'files':{'carrier:1':str(folder/'marker.stl')},'bones':{},'frame':[0,0,0],
               'worn skull:1':{'region':'Skull','layer':'Skeleton','colour':'#FFFFFF'}},
      'alpha':{'Mech':1,'Skeleton':.69,'Morty':.33},
      'motion':[[1,{'carrier:1':list(identity)}]],
-     'morty':{'surfaces':surfaces,'at':list(at),'floor':1538,
+     'morty':{'surface':surface,'at':list(at),'floor':1538,
               'colours':{'face':'#F7CED7','clothes':'#FFFFFF','hair':'#000000'},
               'carriers':{'head':'carrier:1','torso':None},
               'head':list(head),'contours':CONTOURS}}
