@@ -9,7 +9,7 @@ import cadquery as cq
 import numpy as np
 import pytest
 
-from model import base, envelopes, stages
+from model import base, stages
 from model import geometry as g
 from model import neck as nk
 from model.printed import base as printed_base
@@ -25,27 +25,28 @@ BASE += ("cranium tray", "Core", "Shield", "hub")
 @pytest.mark.model
 def test_the_torso_holds_the_neck_socket_on_its_lid_and_the_boards_in_its_storey():
     """#685, #879: the shirt is the base. The Torso's foot is its outline and its bottom, so nothing hangs below it. In
-    plan each part lies inside the ribs and the posts, so each goes in past them with the lid out: the neck socket on
-    the lid, the pack, the switch board and the power-path board on the foot, under the lid."""
+    plan each part lies inside the posts and the outline, and each but the switch board inside the ribs too, so it
+    goes straight in past them with the lid out (the switch board, the last in, slides back under the ribs): the neck
+    socket on the lid, the pack, the switch board and the power-path board on the foot, under the lid."""
     (x0, x1), (y0, y1), (z0, _) = base.TORSO
     parts = stages.neck_sub().parts | stages.base_sub().parts
     foot = printed_base.torso().val().BoundingBox()
     assert (foot.xmin, foot.xmax, foot.ymin, foot.ymax, foot.zmin) == pytest.approx((x0, x1, y0, y1, z0))
-    opening = printed_base._outline(z0, 1, base.RIB[0] + printed_base.FIT)  # the ribs' and the posts', in plan
+    posts = cq.Workplane()
     for x, y in base.POSTS:
-        opening = opening.cut(
-            cq.Workplane().add(cq.Solid.makeCylinder(base.POST_R + printed_base.FIT, 1, cq.Vector(x, y, z0)))
-        )
+        posts = posts.add(cq.Solid.makeCylinder(base.POST_R + printed_base.FIT, 60, cq.Vector(x, y, z0)))
+    room = printed_base._outline(z0, 60, printed_base.FIT).cut(posts.combine())  # in plan, up past the lid
+    opening = room.intersect(printed_base._outline(z0, 60, base.RIB[0] + printed_base.FIT))
     floor, lid = base.FOOT_Z + base.FOOT_T, nk.MOUNT_Z[0] - base.LID_T
-    for name, stands in (
-        ("neck socket:1", nk.MOUNT_Z[0]),
-        ("pack:1", floor),
-        ("switch board:1", floor),
-        ("power-path board:1", floor),
+    for name, stands, past in (
+        ("neck socket:1", nk.MOUNT_Z[0], opening),
+        ("pack:1", floor, opening),
+        ("switch board:1", floor, room),
+        ("power-path board:1", floor, opening),
     ):
-        b = _shape(parts[name]).BoundingBox()
-        plan = envelopes.box((b.xmin, b.xmax), (b.ymin, b.ymax), (z0, z0 + 1))
-        assert plan.cut(opening).val().Volume() < 1e-6, name
+        shape = _shape(parts[name])
+        assert shape.cut(past.val()).Volume() < 1e-6, name
+        b = shape.BoundingBox()
         assert b.zmin == pytest.approx(stands), name
         assert stands == nk.MOUNT_Z[0] or b.zmax < lid, name
 
@@ -68,13 +69,11 @@ def test_each_variants_carriers_and_boards_overlap_nothing_at_rest(placed):
 
 
 def test_the_torso_is_a_ribcage_on_its_foot_and_prints_upright_its_lid_flat():
-    """#879, Cansin's pick 4: the same in both styles. Its posts stand from the foot to the top rib and each carries
+    """#879, Cansin's pick 4, drawn one way (printed.UNSTYLED). Its posts stand from the foot to the top rib and each carries
     the lid on its cone; between them the storey is open, and the ribs over the lid ring it, each its own; the lid
     lies on the cones, inside the ribs. Neither part overhangs past 45 deg as it prints, the Torso upright, the lid
     flat."""
-    torso, plain = printed_base.torso().val(), printed_base.torso(mechanical=True).val()
-    lid, flat = printed_base.lid().val(), printed_base.lid(mechanical=True).val()
-    assert torso.Volume() == pytest.approx(plain.Volume()) and lid.Volume() == pytest.approx(flat.Volume())
+    torso, lid = printed_base.torso().val(), printed_base.lid().val()
     under, (w, h) = nk.MOUNT_Z[0] - base.LID_T, base.RIB
     for x, y in base.POSTS:
         assert all(torso.isInside(cq.Vector(x, y, z)) for z in np.linspace(base.FOOT_Z + 1, base.RIBS[-1] - 0.5, 9))

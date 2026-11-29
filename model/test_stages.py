@@ -8,7 +8,7 @@ from model import geometry as g
 from model import gimbal, printed, stages
 
 
-@pytest.mark.parametrize("doc,carrier", [("mech-back", "torso"), ("mech-back-mechanical", "torso mechanical")])
+@pytest.mark.parametrize("doc,carrier", [("mech-back", "jaw"), ("mech-back-mechanical", "jaw mechanical")])
 def test_the_mech_is_clean_room_its_owned_hardware_and_its_own_parts_in_its_own_document(doc, carrier):
     """#629, #618, #630, #641, #686: each of the Mech's documents (a head variant) holds our Envelopes of the
     hardware we own (two Cores and Shields, the switch board, the pack, seven servos each with its horn on a drive) and
