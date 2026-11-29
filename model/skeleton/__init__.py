@@ -7,6 +7,7 @@ finish() hands Blender the scene and the document just built: Blender (model/ske
 Mech, puts each part of mech-back where the bone sees it, at rest and over each horn's range, runs every finish
 and writes each bone's STL in the head's frame (model/build/ours), which model/stages.py places as before."""
 
+import functools
 import json
 import os
 import shutil
@@ -24,6 +25,10 @@ from model import stages
 SCENE, EXPORT = "model/skeleton/skeleton.blend", "model/skeleton/export.py"
 BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")
 DOC = "mech-back"  # the realistic document the bones are carved for
+# the bones as the Finish leaves them for a document that wears Morty's Shells (worn()), which `just ours`
+# writes beside the document's own while no document wears them (g.SKINS), so its tests read what the Shells' carve
+# does to a bone. Under model/build/ours: CI's parts cache carries them from Convex, the job with Blender (#1122)
+WEARING = os.path.join(stages.OURS, "wearing")
 PITCH, CLEAR_MM, WALL = 0.8, 1.6, 4.0  # the finish's voxel; the room round every moving part; the cranium's shell
 FLOOR = 2.0  # #838's print rules: nothing thinner; the skull opened by half of it (export.rounded)
 # the skull's 21 bones are one bone across every gap under twice this (export.rounded): BodyParts3D's only abut, and
@@ -78,6 +83,21 @@ def blender():
     """Whether the finish can run here: Blender found, or CI, which always has it (a missing one fails there, never
     skips). The native GX10 worker supplies its pinned Blender; another host without it leaves bones unfinished."""
     return bool(os.environ.get("CI") or shutil.which(BLENDER))
+
+
+def frames():
+    """DOC's sub-assemblies, and every Skin's Shells (g.SHELLS) in the head's frame."""
+    doc = stages.DOCS[DOC]
+    return dict.fromkeys(g.SHELLS, doc["eyes"]) | doc
+
+
+@functools.cache
+def worn():
+    """DOC wearing every Shell cut from a Sculpt, each on what carries its Motion region (stages.skin_sub): what the
+    review shows and WEARING is finished for, the newest Skin whether a document wears it yet or not (g.SKINS, #850:
+    the gates that hold a worn Shell are the documents'). Here, not in model/review, so `just ours` builds it without
+    the review's sources in the parts cache's key (#1122)."""
+    return stages.assemble(DOC, frames())
 
 
 def poses(stage):

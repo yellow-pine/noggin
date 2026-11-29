@@ -304,8 +304,10 @@ grooves and 40 to 83% of the bone round the pocket.
   into that edge from about 19° of the jaw's 25° (42.7 mm³ shared wide open). Carved round the Shells it shares
   nothing and keeps 1.1 mm wide open, at the lower rim of the chin's disc (1.6 mm without the Seat), against the
   0.5 mm a worn Shell must keep.
-- **The Seats are tested on such a build** (`model/skeleton/test_skeleton.py`, its `wearing` fixture: one more
-  Blender run, 50 s), until a document wears the Shells and `just ours` builds it.
+- **The Seats are tested on such a build** (`model/skeleton/test_skeleton.py`, its `wearing` fixture), which `just
+  ours` finishes beside the document's own in `model/build/ours/wearing` (`skeleton.WEARING`: one more Blender run,
+  50 s) until a document wears the Shells. Not in the test: CI's Model shards have no Blender; Convex, which builds
+  the parts cache they read, has (#1122).
 
 **Considered:** the disc from the face back, or to the boss's face (the rounding above); a disc as wide as the
 carve round the boss (no ring, but it spares bone from the Shell's wall too, beyond the Seat).
