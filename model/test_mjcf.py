@@ -105,6 +105,7 @@ TOUCH = {
             ("torso:1", "pack:1"),
             ("torso:1", "switch board:1"),
             ("torso:1", "power-path board:1"),
+            ("torso:1", "ballast:1"),  # the shot fills its pocket on the foot, whose hull the Torso's pieces fill (#879)
         ]
     },
 }
