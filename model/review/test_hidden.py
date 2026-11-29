@@ -177,6 +177,7 @@ def test_each_lid_leaves_the_faces_thinnest_wall_its_room(side):
     assert near == {}
 
 
+@pytest.mark.model
 @pytest.mark.parametrize("doc", list(g.MECH))
 def test_no_region_of_his_skin_moving_against_the_eye_gimbal_comes_near_it(doc, regions):
     """#967, the head's articulation: over the pan's, the tilt's and the jaw's range, each region of his Skin that then
