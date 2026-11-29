@@ -132,7 +132,7 @@ def _motions(doc, model, plate, names):
     acceleration less gravity, and where (#665)."""
     assert trajectories.motions(doc)[0] in traces.GESTURES  # the first starts from Rest
     servos, moving, peaks = {}, None, {}
-    stage = stages.STAGES[doc]
+    stage = stages.WEIGHED[doc]  # its Skin's Shells too, as mjcf.spec weighs them (#850)
     seated = {n: p for n, p in stage.parts.items() if stages.stem(p.file) in {s.shell for s in skin.SEATS}}
     centroids = {n: trimesh.load(p.file, force="mesh").centroid / 1000 for n, p in seated.items()}  # m, its frame
     ids = [model.body(n).id for n in centroids]

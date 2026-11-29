@@ -25,10 +25,6 @@ from model import stages
 SCENE, EXPORT = "model/skeleton/skeleton.blend", "model/skeleton/export.py"
 BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")
 DOC = "mech-back"  # the realistic document the bones are carved for
-# the bones as the Finish leaves them for a document that wears Morty's Shells (worn()), which `just ours`
-# writes beside the document's own while no document wears them (g.SKINS), so its tests read what the Shells' carve
-# does to a bone. Under model/build/ours: CI's parts cache carries them from Convex, the job with Blender (#1122)
-WEARING = os.path.join(stages.OURS, "wearing")
 PITCH, CLEAR_MM, WALL = 0.8, 1.6, 4.0  # the finish's voxel; the room round every moving part; the cranium's shell
 FLOOR = 2.0  # #838's print rules: nothing thinner; the skull opened by half of it (export.rounded)
 # the skull's 21 bones are one bone across every gap under twice this (export.rounded): BodyParts3D's only abut, and
@@ -94,9 +90,9 @@ def frames():
 @functools.cache
 def worn():
     """DOC wearing every Shell cut from a Sculpt, each on what carries its Motion region (stages.skin_sub): what the
-    review shows and WEARING is finished for, the newest Skin whether a document wears it yet or not (g.SKINS, #850:
-    the gates that hold a worn Shell are the documents'). Here, not in model/review, so `just ours` builds it without
-    the review's sources in the parts cache's key (#1122)."""
+    review shows, the newest Skin whether a document wears it yet or not (g.SKINS, #850: DOC wears Morty's, so its
+    own finish carves its worn bones round them). Here, not in model/review, so `just ours` builds it without the
+    review's sources in the parts cache's key (#1122)."""
     return stages.assemble(DOC, frames())
 
 

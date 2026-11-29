@@ -374,7 +374,8 @@ def skull_sub():
 def skin_sub(shape):
     """<Skin shape>: its Shells cut from its Sculpt (g.SHELLS, model/morty/shells.py), each drawn in the head's frame at
     rest on what carries its Motion region (RIDES): the hair, the face and each brow on the head, the chin on the jaw,
-    the shirt on nothing, fixed whatever the head does. No document wears it yet (g.SKINS); the review file does (model/review)."""
+    the shirt on nothing, fixed whatever the head does. The realistic Stage 3 wears it (g.SKINS), and the review file
+    (model/review); physics weighs it on the mechanical one (WEIGHED)."""
     return Sub(
         {f"{shape} {n}:1": part(stl(f"{shape} {n}"), None, printed(f"{shape} {n}")) for n in g.SHELLS[shape]}, {}
     )
@@ -460,6 +461,17 @@ class _Stages(dict):
 
 
 STAGES = _Stages()  # built on first use: a document per DOCS key
+
+
+class _Weighed(dict):
+    def __missing__(self, doc):
+        self[doc] = assemble(doc, g.WEIGHED[doc]) if g.WEIGHED.get(doc, DOCS[doc]) != DOCS[doc] else STAGES[doc]
+        return self[doc]
+
+
+# Each document as physics plays it (model/mjcf.py, model/mujoco_report.py): its STAGES one, a simulated one with the
+# Skin its realistic document wears too (g.WEIGHED, #850)
+WEIGHED = _Weighed()
 
 
 # The pivots whose shanks are not one (#964): the bail, each core and the head turn on a pair, one each side, and all

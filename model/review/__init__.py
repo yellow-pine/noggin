@@ -249,7 +249,7 @@ def job(quality="production", before=None):
     stage = worn()
     out = skeleton.job()
     out["numbers"]["Voxel"] = QUALITY[quality]
-    # the Shells no document wears yet: drawn and moved like its parts, round no bone's carving
+    # a Skin's Shells the document does not wear (none since #850): drawn and moved like its parts, round no bone's carving
     unworn = {n: p for n, p in stage.parts.items() if n not in stages.STAGES[DOC].parts}
     out["files"] |= {n: p.file for n, p in unworn.items()}
     out["rest"] |= {n: p.matrix.tolist() for n, p in unworn.items()}

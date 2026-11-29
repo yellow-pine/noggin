@@ -53,7 +53,8 @@ def test_a_documents_step_holds_every_placed_part_at_neutral(doc_step):
     """Read back, each part is one valid solid, in the order model/stages.py places them, so an invalid one names
     itself (Linux's OCCT reads some B-spline solids back invalid where macOS's does not: #837, #851)."""
     shape = cq.importers.importStep(doc_step).val()
-    names = [n for n, p in stages.STAGES[DOC].parts.items() if stages.stem(p.file) not in geometry.BONES]  # meshes
+    meshes = {*geometry.BONES, *ours.SCULPTED}  # the bones and Morty's Shells: their STLs alone
+    names = [n for n, p in stages.STAGES[DOC].parts.items() if stages.stem(p.file) not in meshes]
     assert len(shape.Solids()) == len(names)
     assert [n for n, s in zip(names, shape.Solids(), strict=True) if not s.isValid()] == []
     assert shape.isValid()

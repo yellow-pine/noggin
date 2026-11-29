@@ -175,15 +175,16 @@ PRINTED = {
     # each eye's lids (#967): his skin's own moving covers, in his face's filament
     **{f"{s} {lid} lid": ("face", "PLA Pure") for s in "LR" for lid in ("upper", "lower")},
 }
-# The Skin shapes whose Shells a document wears, each its sub-assembly: none yet. Morty's are cut from his Sculpt
-# (SHELLS: model/morty/shells.py, docs/adr/0027, 0028) and built beside our parts, but no document wears them until
-# the mechanism and the bones leave them room (#850: the gates in model/printed/test_skin.py hold every worn Shell).
+# The Skin shapes whose Shells a document wears, each its sub-assembly: Morty's, cut from his Sculpt (SHELLS:
+# model/morty/shells.py, docs/adr/0027, 0028), on the realistic Skeleton's Stage 3 alone (Cansin, 2026-11-28, #893's
+# tenth round: eight of its Seats are in bone, which the mechanical Skeleton has none of, so that one is shown bare;
+# Stages 1 and 2 carry no skull or jaw for them). The gates in model/printed/test_skin.py hold every worn Shell.
 # The eyeball caps above are every Character's, and the eye whites. A Skin's Shells and their Colour groups: the hair
 # in two pieces, its crown and its back (Cansin, 2026-11-28: no straight way takes it off the skull whole), the face
 # with his nose and ears, each brow's ridge in the hair's filament (Cansin, 2026-11-27: the brows are dark), the chin
 # under the mouth line, the shirt the whole fixed body under the collar, in front and back halves (Cansin, 2026-11-29,
 # #893's eleventh round: each comes straight off the Torso)
-SKINS = {}
+SKINS = {"morty": "morty"}
 BED = 256.0  # the printer's bed, each way, mm: every printed piece fits it whole
 SHELLS = {
     "morty": {
@@ -221,8 +222,9 @@ SKULL_SUB = "skull"
 _HEAD = ((0, -150, 201), X, Z)
 MECH = {
     f"mech-{v}": {sub: _HEAD for sub in ("neck", "jaw", "eyes", "cranium", "base", *carriers)}
-    for v, carriers in (("back", [SKULL_SUB]),)  # Back alone since Cansin picked it (#712)
+    for v, carriers in (("back", [SKINS["morty"], SKULL_SUB]),)  # Back alone since Cansin picked it (#712)
 }
+REALISTIC_ONLY = (SKULL_SUB, *SKINS.values())  # on the realistic documents alone: the skull, and the Skin on its bones
 # The Mech's Stages (#720), cumulative, for ease of build: 1 the eye block on its test stand with the eyes Core, the
 # stand's foot on z 0 (base.STAND_Z, model/test_base.py); 2 adds the Torso with both Cores (#838), the neck and the head
 # mount; 3 adds the jaw and the mouth: the whole Mech, the leading head variant's document
@@ -233,15 +235,15 @@ STAGES = {
     **dict([next(iter(MECH.items()))]),
 }
 # each document also in every other Skeleton (#704, #805: theme()), under -<value>: realistic and mechanical, the skull
-# the realistic one's alone
+# and the Skin the realistic one's alone
 MECH |= {
-    doc + s: {k: f for k, f in subs.items() if k != SKULL_SUB}
+    doc + s: {k: f for k, f in subs.items() if k not in REALISTIC_ONLY}
     for doc, subs in MECH.items()
     for s in SKELETON_SUFFIX.values()
     if s
 }
 STAGES |= {
-    doc + s: {k: f for k, f in subs.items() if k != SKULL_SUB}
+    doc + s: {k: f for k, f in subs.items() if k not in REALISTIC_ONLY}
     for doc, subs in STAGES.items()
     for s in SKELETON_SUFFIX.values()
     if s
@@ -269,3 +271,11 @@ def dressed(doc, skin):
 # overlap, torque, strength, the sim and its gates measured there hold for realistic too, whose figures are these. The
 # sim takes the whole Mech and Stage 1 (its test stand): Stage 2 moves as the whole Mech less parts
 SIMULATED = [d for d in STAGES if d.endswith(SKELETON_SUFFIX["mechanical"]) and not d.startswith("stage2")]
+# and weighs the Skin each one's realistic document wears (#850, its Decision made while away): the Shells ride their
+# carriers in the sim, weighed and held on their Seats and colliding with nothing, though the mechanical document is
+# drawn bare. So the servos, the magnets' holds and the tip-over margin carry Morty's Skin
+WEIGHED = {
+    d: STAGES[d]
+    | {k: f for k, f in STAGES[d.removesuffix(SKELETON_SUFFIX["mechanical"])].items() if k in SKINS.values()}
+    for d in SIMULATED
+}

@@ -348,8 +348,8 @@ def spec(doc, collide=True):
     there are no pieces (no CoACD): the drawn mesh weighs the part and nothing collides, enough for what plays with
     contacts off (model/trajectories.py, #276). The realistic skull's bones (g.BONES) are none of its bodies: physics runs
     on the mechanical documents (#809), and their meshes pass MuJoCo's STL limit (model/trajectories.py poses() carries
-    them on their carriers)."""
-    stage = stages.STAGES[doc]
+    them on their carriers). A simulated one weighs the Skin its realistic document wears too (stages.WEIGHED, #850)."""
+    stage = stages.WEIGHED[doc]
     stage = stage._replace(parts={n: p for n, p in stage.parts.items() if stages.stem(p.file) not in g.BONES})
     meshes = {stages.stem(p.file): (p.file, p.clip) for p in stage.parts.values()}
     pieces = {stem: [] for stem in meshes}
@@ -473,9 +473,10 @@ def head(doc, model, bare=False):
     and what rides the head mount), as the MJCF weighs and places them; bare: less its Skin's Shells (skin.DRAWN)."""
     data = mujoco.MjData(model)
     mujoco.mj_kinematics(model, data)
-    horn = stages.STAGES[doc].horns["tilt horn"]
+    stage = stages.WEIGHED[doc]  # as spec() builds it
+    horn = stage.horns["tilt horn"]
     rockers = horn.direct.driven if horn.direct else horn.loops[0].rockers
-    rockers = [n for n in rockers if stages.stem(stages.STAGES[doc].parts[n].file) not in g.BONES]  # no body: spec()
+    rockers = [n for n in rockers if stages.stem(stage.parts[n].file) not in g.BONES]  # no body: spec()
     ids = [model.body(n).id for n in rockers if not (bare and n.removesuffix(":1") in skin.DRAWN)]
     ids += [i for i in range(1, model.nbody) if model.body(i).name.startswith(LOAD) and model.body_parentid[i] in ids]
     kg = model.body_mass[ids]

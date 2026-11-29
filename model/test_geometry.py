@@ -87,12 +87,17 @@ def test_each_colour_group_is_printed_in_its_palettes_filament():
     assert all(g.filament(group, t) for t in g.PRESETS.values() for group, _ in g.PRINTED.values())
 
 
-def test_no_skin_shape_has_shells_so_stage_3_is_drawn_as_it_is():
-    """#850 (docs/adr/0027): no Shell is drawn by hand, so no Skin shape has Shells (SKINS) and no document wears one
-    (DRESSED); a Skin shape picked draws the document itself, as the viewer names its GLB (site/src/viewer/state.mjs
-    glb)."""
-    assert g.SKINS == {} and g.DRESSED == {}
-    assert all(set(subs) <= {"neck", "jaw", "eyes", "cranium", "base", g.SKULL_SUB} for subs in g.MECH.values())
+def test_mortys_skin_is_the_one_with_shells_worn_on_the_realistic_stage_3_alone():
+    """#850 (docs/adr/0027): Morty's Skin shape alone has Shells (SKINS), cut from his Sculpt, so no other Skin is
+    drawn on a document (DRESSED); a Skin shape picked draws the document itself, as the viewer names its GLB
+    (site/src/viewer/state.mjs glb). The realistic Stage 3 wears it on its skull's bones; the mechanical one is
+    shown bare (Cansin, 2026-11-28, #893's tenth round). Before #850's SKINS PR no Skin shape had Shells."""
+    assert g.SKINS == {"morty": "morty"} and g.DRESSED == {}
+    base = {"neck", "jaw", "eyes", "cranium", "base"}
+    assert {d: set(subs) for d, subs in g.MECH.items()} == {
+        "mech-back": base | {"morty", g.SKULL_SUB},
+        "mech-back-mechanical": base,
+    }
     assert g.dressed("mech-back", "morty") == "mech-back" and g.dressed("mech-back", "none") == "mech-back"
     assert g.undressed("mech-back-mechanical") == "mech-back-mechanical"
     assert g.shape("mech-back-mechanical") == "mechanical" and g.shape("mech-back") == "realistic"

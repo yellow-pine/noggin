@@ -18,7 +18,7 @@ from model import stages
 from model.printed import PARTS, gimbal, skin, styled
 
 CLEAR_MM = gm.LID_CLEAR_MM  # a Shell's least room to a part it does not sit on (#51 shell containment)
-DOC = next(d for d in g.MECH if d in g.SIMULATED)  # the whole Mech, mechanical: as physics runs it
+DOC = next(d for d in g.MECH if d in g.SIMULATED)  # the whole Mech, mechanical: as physics runs it, Skin and all
 REAL = next(d for d in g.MECH if g.SKULL_SUB in g.MECH[d])  # the realistic one: the skull's bones on it
 
 
@@ -118,7 +118,7 @@ def _tree(stem):
 
 @functools.cache
 def _poses(doc=DOC):
-    stage = stages.STAGES[doc]
+    stage = stages.WEIGHED[doc]  # the mechanical Mech with the Skin its realistic document wears (#850)
     out = {"rest": {n: p.matrix for n, p in stage.parts.items()}}
     for horn, h in stage.horns.items():
         out |= {f"{horn} {deg:.0f}": stages.pose(stage, horn, deg).parts for deg in h.limits}
@@ -126,10 +126,11 @@ def _poses(doc=DOC):
 
 
 def _carriers():
-    """{Shell: the parts it sits on}: its Seats' carriers, the Shell it is glued in, and what it RIDES."""
+    """{Shell: the parts it sits on}: its Seats' carriers (a bone's worn copy too, which a document wearing the
+    Shell carries: g.WORN), the Shell it is glued in, and what it RIDES."""
     out = {s: set() for s in (*sk.SHELLS, *sk.GLUED)}
     for s in sk.SEATS:
-        out[s.shell].add(s.carrier)
+        out[s.shell] |= {s.carrier, g.WORN.get(s.carrier, s.carrier)}
     for shell, carrier in sk.GLUED.items():
         out[shell].add(carrier)
     for rider, carrier in stages.RIDES.items():
@@ -142,7 +143,7 @@ def _carriers():
 @pytest.mark.parametrize("pose", list(_poses()))
 def test_every_shell_clears_every_part_but_what_carries_it(pose):
     """At rest and at each servo's ends, each Shell keeps CLEAR_MM from each part it does not sit on, printed or
-    hardware (#51 shell containment)."""
+    hardware (#51 shell containment): Morty's on the mechanical Mech, as physics weighs them (#850)."""
     assert _near(DOC, pose) == []
 
 
@@ -157,7 +158,7 @@ def test_every_shell_clears_the_realistic_skulls_bones(pose):
 
 def _near(doc, pose, only=None):
     """[(Shell, part, mm)] closer than CLEAR_MM in `doc` at `pose`: of the parts `only` names, if given."""
-    stage, mats, carriers, near = stages.STAGES[doc], _poses(doc)[pose], _carriers(), []
+    stage, mats, carriers, near = stages.WEIGHED[doc], _poses(doc)[pose], _carriers(), []
     for n, p in stage.parts.items():
         stem = stages.stem(p.file)
         if stem not in carriers:

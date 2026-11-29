@@ -23,9 +23,9 @@ pick another in the header; the viewer mixes any Shape with any Palette.
   Palettes: anatomical, robot and black (PETG Basic Black throughout). *Upcoming (#893): the realistic Skeleton
   becomes a life-size bust from one anatomical source, warped into Morty.*
 - Skin, PLA: a Character's Shells, cut from its sculpt (docs/adr/0027). The eyeball caps, every Character's, are the
-  eye whites; a Character's caps may grow up to touching. Its Shapes: none, the Skeleton bare, and morty: his four
-  Shells are cut ([Morty's Shells](#mortys-shells)), but no document wears them yet, so it draws the Skeleton as the
-  document has it. *Upcoming (#850): the documents wear Morty's Shells.* *Upcoming (#913): Bart returns when he has a sculpt to be cut from.* *Upcoming (#917):
+  eye whites; a Character's caps may grow up to touching. Its Shapes: none, the Skeleton bare, and morty: his Shells
+  are cut ([Morty's Shells](#mortys-shells)) and the realistic Stage 3 wears them on its skull's bones; the mechanical
+  one draws the Skeleton bare (#850). *Upcoming (#913): Bart returns when he has a sculpt to be cut from.* *Upcoming (#917):
   Cansin returns when he has a sculpt to be cut from.* Its Palettes: morty and default (the four PLA Pure colours),
   each of the same six Colour groups (face, hair, pupils, clothes, eye whites, accessories), the accessories in one
   of the Palette's other filaments where its Character has none.

@@ -7,13 +7,15 @@ import pytest
 from model import geometry as g
 from model import gimbal, printed, stages
 
+MORTY = [f"morty {n}" for n in g.SHELLS["morty"]]  # his Shells, cut from his Sculpt (model/morty/shells.py)
+
 
 @pytest.mark.parametrize("doc,carrier", [("mech-back", "jaw"), ("mech-back-mechanical", "jaw mechanical")])
 def test_the_mech_is_clean_room_its_owned_hardware_and_its_own_parts_in_its_own_document(doc, carrier):
     """#629, #618, #630, #641, #686: each of the Mech's documents (a head variant) holds our Envelopes of the
     hardware we own (two Cores and Shields, the switch board, the pack, seven servos each with its horn on a drive) and
     buy (the hub, the power-path board and the bulk capacitor, #858; the neck tube, #1075), and its own printed parts. Its neck's three servos
-    drive it."""
+    drive it. The realistic one wears Morty's Skin too (#850): his Shells, like the skull's bones, are meshes."""
     nxt = stages.STAGES[doc]
     meshes = [stages.stem(p.file) for p in nxt.parts.values()]
     hardware = sorted(m for m in meshes if m not in g.PRINTED)
@@ -25,7 +27,7 @@ def test_the_mech_is_clean_room_its_owned_hardware_and_its_own_parts_in_its_own_
         + ["standard servo", "standard horn"] * 2
         + ["servo", "horn"] * 5
     )
-    assert {m for m in meshes if m in g.PRINTED} <= set(printed.PARTS) | set(g.BONES)  # the skull: meshes
+    assert {m for m in meshes if m in g.PRINTED} <= set(printed.PARTS) | set(g.BONES) | set(MORTY)  # meshes
     assert carrier in meshes
     assert set(nxt.horns) == {"pan horn", "tilt horn", "jaw horn", *(f"{d} horn" for d in gimbal.drives())}
 
@@ -45,28 +47,52 @@ def test_what_rides_the_head_mount_turns_with_the_tilt_and_the_pan(doc):
 def test_each_mech_variant_is_built_mechanical_too_from_the_same_layout():
     """#704: mech-back-mechanical is mech-back part for part, the same names where the same placements put
     them, each Skeleton part with a mechanical style (model/printed STYLED) drawn mechanical, every other the same; the
-    realistic skull's bones on the realistic one alone (#838)."""
+    realistic skull's bones (#838) and Morty's Skin on them (#850) on the realistic one alone: the mechanical Skeleton
+    is shown bare (Cansin, 2026-11-28, #893's tenth round), with no carriers for the Seats in bone. Before #850's SKINS
+    PR the two differed by the skull's bones alone."""
     bones, mechanical = stages.STAGES["mech-back"], stages.STAGES["mech-back-mechanical"]
     skull = [f"{g.WORN.get(s, s)}:1" for s in g.SKULL]
-    assert list(mechanical.parts) == [n for n in bones.parts if n not in skull] and set(mechanical.horns) == set(
+    skin = [f"{s}:1" for s in MORTY]
+    assert list(mechanical.parts) == [n for n in bones.parts if n not in skull + skin] and set(mechanical.horns) == set(
         bones.horns
     )
-    assert set(skull) <= set(bones.parts)
+    assert set(skull) | set(skin) <= set(bones.parts)
     for name, p in mechanical.parts.items():
         q, p, s = p, bones.parts[name], stages.stem(bones.parts[name].file)
         assert np.array_equal(q.matrix, p.matrix) and q.material == p.material, name
         assert stages.stem(q.file) == (s + g.MECHANICAL if s in printed.STYLED else s), name
     assert "mech-back-mechanical" in g.MECH
     assert stages.DOCS["mech-back-mechanical"] == {
-        k: f for k, f in stages.DOCS["mech-back"].items() if k != g.SKULL_SUB
+        k: f for k, f in stages.DOCS["mech-back"].items() if k not in (g.SKULL_SUB, "morty")
     }
+
+
+def test_physics_weighs_the_skin_the_realistic_document_wears_on_the_bare_mechanical_mech():
+    """#850 (Decision made while away): each simulated document (g.SIMULATED) is played with the Skin its realistic
+    document wears (WEIGHED): the mechanical Mech's own parts and Morty's Shells where mech-back places them, each
+    riding the chains its carrier rides, so the tilt turns the hair, the face and the chin with the head. Stage 1's
+    realistic one wears none, so it plays as drawn."""
+    weighed, bare, real = (
+        stages.WEIGHED["mech-back-mechanical"],
+        stages.STAGES["mech-back-mechanical"],
+        stages.STAGES["mech-back"],
+    )
+    skin = {f"{s}:1" for s in MORTY}
+    assert set(weighed.parts) == set(bare.parts) | skin
+    for name in skin:
+        assert np.array_equal(weighed.parts[name].matrix, real.parts[name].matrix), name
+    tilt = weighed.horns["tilt horn"]
+    turned = set(tilt.direct.driven if tilt.direct else tilt.loops[0].rockers)
+    assert skin - turned == {"morty shirt front:1", "morty shirt back:1"}  # on the Torso, fixed
+    assert stages.WEIGHED["stage1-mechanical"] is stages.STAGES["stage1-mechanical"]
 
 
 def test_the_mechs_stages_build_up_from_the_eye_block_on_its_stand_to_the_whole_mech():
     """#720: Stage 1 the eye block (its gimbal, lids and four servos) on its test stand with the eyes Core; Stage 2 the
     eye block on the Torso's neck (pan, tilt) under the head mount, the neck Core beside the eyes' in the Torso (#838);
     Stage 3 adds the
-    jaw and the mouth servo: the whole Mech, the head variant's document. Each Stage in every Skeleton."""
+    jaw and the mouth servo: the whole Mech, the head variant's document, the realistic one wearing Morty's Skin on its
+    skull's bones (#850). Each Stage in every Skeleton."""
     one, two, three = (stages.STAGES[d] for d in list(g.STAGES)[:3])
     assert three is stages.STAGES[next(iter(g.MECH))]
     eye_horns = {f"{d} horn" for d in gimbal.drives()}
@@ -79,7 +105,7 @@ def test_the_mechs_stages_build_up_from_the_eye_block_on_its_stand_to_the_whole_
         "jaw bar:1",
         "mouth servo:1",
         "mouth horn:1",
-    } | {g.WORN.get(s, s) + ":1" for s in g.SKULL}
+    } | {g.WORN.get(s, s) + ":1" for s in g.SKULL} | {f"{s}:1" for s in MORTY}
     assert set(g.STAGES) == {d + look for d in list(g.STAGES)[:3] for look in ("", "-mechanical")}
 
 
