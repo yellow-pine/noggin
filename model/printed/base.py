@@ -63,11 +63,12 @@ def torso(mechanical=False):
     (x0, x1), (y0, y1), (_, top), w = *nb.BALLAST, nb.BALLAST_WALL  # the ballast's pocket, open on top
     out = out.union(box((x0, x1), (y0, y1), (floor, top)).cut(box((x0 + w, x1 - w), (y0 + w, y1 - w), (floor, top))))
     # the port's riser under its board behind its pads (their joints stand under it), inside the foot's outline; the
-    # stop's wall, against the board's front edge, as high as the board, takes a plug's push (2 kgf at most)
+    # stop's wall, against the board's front edge, as high as the board, takes a plug's push (2 kgf at most); it ends
+    # 0.5 mm short of the switch board's face (x 4), whose XH socket stands in front of the board's +x corner
     (_, x1), front = envelopes.PORT["pcb"][1], nb.PORT_Y - nb.PORT_LENGTH
     riser = box((-x1, x1), (front + 5.0, nb.PORT_Y), (floor, nb.PORT_Z))
-    riser = riser.union(box((-x1, x1), (front - WALL, front), (floor, nb.PORT_Z + envelopes.PORT["pcb"][2][1])))
-    return out.union(riser.intersect(_outline(floor, nb.PORT_Z + 2.0 - floor)))
+    stop = box((-x1, nb.SWITCH_AT[0] - 16.5), (front - WALL, front), (floor, nb.PORT_Z + envelopes.PORT["pcb"][2][1]))
+    return out.union(riser.union(stop).intersect(_outline(floor, nb.PORT_Z + 2.0 - floor)))
 
 
 def lid(mechanical=False):
