@@ -366,9 +366,13 @@ def animate(scene, objects):
     for o, _, _ in moving:
         o.rotation_mode = "QUATERNION"
         o.animation_data_create().action = action
+    last = {}
     for frame, mats in JOB["motion"]:
         for o, part, w0 in moving:
             o.matrix_world = Matrix(mats[part]) @ rest[part].inverted() @ w0
+            if o in last:  # q or -q, whichever the matrix gives: the wrong one swings the part between keys (#1130)
+                o.rotation_quaternion.make_compatible(last[o])
+            last[o] = o.rotation_quaternion.copy()
             o.keyframe_insert("location", frame=frame)
             o.keyframe_insert("rotation_quaternion", frame=frame)
     rig = export.collection("Rig", export.collection("helpers"))

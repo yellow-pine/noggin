@@ -21,11 +21,15 @@ STAGE = stages.STAGES[review.DOC]
 
 
 def test_the_loop_takes_every_horn_to_each_end_of_its_range_and_back_to_rest():
-    """Each horn's keys reach its limits, its servo's range (ADR 0011), and are 0 on the loop's first and last frame."""
-    for horn, pts in review.keys(STAGE).items():
+    """Each horn's keys reach its limits, its servo's range (ADR 0011), and are 0 on the loop's first and last frame;
+    the motion poses every key's frame, so its parts get there too (#1130: the lids stopped 12 deg short of shut)."""
+    curves = review.keys(STAGE)
+    posed = {f for f, _ in review.motion(STAGE, curves)}
+    for horn, pts in curves.items():
         degs = [d for _, d in pts]
         assert (min(degs), max(degs)) == pytest.approx(STAGE.horns[horn].limits), horn
         assert pts[0] == (1, 0.0) and pts[-1] == (review.FRAMES, 0.0)
+        assert {f for f, _ in pts} <= posed, horn
 
 
 def test_the_loop_moves_the_lower_lids_with_the_blink_and_the_eyes_with_the_pitch():
@@ -145,6 +149,9 @@ def test_the_blender_slot_is_taken_again_at_once_under_the_command_that_holds_it
 REFERENCE_CARRIERS = {r: c for r, c in review.CARRIERS.items() if c}  # the moving Motion regions'
 # {a Shell cut from the Sculpt: the live part its Motion region rides, None for the fixed body's}
 SKIN_CARRIERS = {s: review.CARRIERS[skin.region(s.removesuffix(":1"))] for s in SHELLS}
+# each eye's lid drive (#1130): its horn, then what that horn moves (stages.pose), on the frame that carries them
+DRIVES = {s: [f"{s} {n}:1" for n in ("lid horn", "lid bar", "lid link", "upper lid", "lower lid")] for s in "LR"}
+FRAME = "gimbal frame:1"
 
 
 def test_the_reference_rides_the_same_live_parts_as_the_shells_of_its_regions():
@@ -171,6 +178,7 @@ INSPECT = (
     "import json, bmesh, bpy, numpy as np\n"
     f"EXPECTED_REFERENCE = {REFERENCE_CARRIERS!r}\nCONTOURS = {review.contours()!r}\nHEAD = np.array({HEAD!r})\n"
     f"LAYERS = {tuple(review.ALPHA)!r}\nSKIN_CARRIERS = {SKIN_CARRIERS!r}\n"
+    f"DRIVES = {[FRAME, *sum(DRIVES.values(), [])]!r}\n"
     + """
 def off(points, poly):
     # each (n, 2) point's distance to the closed polygon's sides
@@ -266,6 +274,7 @@ shells = {n: (actors[n], np.array(actors[n].matrix_world), c and (actors[c], np.
 actor_rest = {role: np.array(actors[part].matrix_world) for role, part in EXPECTED_REFERENCE.items() if part in actors}
 actor_back = {role: np.linalg.inv(m) for role, m in actor_rest.items()}
 out["carriers"] = {part: [] for part in EXPECTED_REFERENCE.values() if part in actors}
+out["lids"] = {part: [] for part in DRIVES}  # every frame's world 4x4, the unkeyed ones too
 out["reference_motion"] = {o["reference_region"]: {"vertices": len(v), "travel": 0.0,
     "carrier_error": None, "own_travel": 0.0}
     for o, v, rest in reference.values()}
@@ -275,6 +284,8 @@ for f in range(a.frame_start, a.frame_end + 2):
         deg[o.name[5:]].append(o["deg"])
     for part, mats in out["carriers"].items():
         mats.append([f, [list(r) for r in actors[part].matrix_world]])
+    for part, mats in out["lids"].items():
+        mats.append([list(r) for r in actors[part].matrix_world])
     for n, (o, rest, carrier) in shells.items():  # a Shell's travel, and how far it strays from what carries it
         now, s = np.array(o.matrix_world), out["skin_layer"][n]
         s["travel"] = max(s["travel"], float(abs(now - rest).max()))
@@ -476,6 +487,39 @@ def test_each_reference_carrier_moves_where_the_document_poses_it(blend):
         assert len(checked) > 10, part
         for f, m in checked:
             np.testing.assert_allclose(m, poses[f][part], atol=1e-3, err_msg=f"{part} at frame {f}")
+
+
+def test_each_lid_drive_moves_as_one_linkage_on_every_frame(blend):
+    """#1130: on every frame, keyed or between keys, each lid horn turns inside its servo's range and its lid bar, lid
+    link and both lids stand where stages.pose puts them for that turn (a key's quaternion of the wrong sign spun the
+    L lid horn to 130 deg between keys while its lids read 52), and over the loop it reaches both ends: shut and wide."""
+    world = {n: np.array(m) for n, m in blend["lids"].items()}  # frame 1 is rest
+    head = [world[FRAME][0] @ np.linalg.inv(f) for f in world[FRAME]]  # each frame back onto the frame at rest
+    bad = []
+    for s, names in DRIVES.items():
+        horn = STAGE.horns[f"{s} lid horn"]
+        axis, (lo, hi) = horn.frame[:3, :3] @ horn.pivot["axis"], horn.limits
+        rest, turns = {n: STAGE.parts[n].matrix for n in names}, []
+        for i, back in enumerate(head):
+            moved = {n: back @ world[n][i] @ np.linalg.inv(world[n][0]) for n in names}
+            r = moved[names[0]][:3, :3]
+            v = [r[2, 1] - r[1, 2], r[0, 2] - r[2, 0], r[1, 0] - r[0, 1]]
+            deg = np.degrees(np.arctan2(np.dot(v, axis) / 2, (np.trace(r) - 1) / 2))  # signed, about its pivot
+            turns.append(deg)
+            if not lo - 0.5 <= deg <= hi + 0.5:
+                bad.append(f"frame {i + 1}: {s} lid horn at {deg:.1f} deg")
+                continue
+            posed = stages.pose(STAGE, f"{s} lid horn", deg).parts
+            for n in names:
+                want = posed[n] @ np.linalg.inv(rest[n])
+                off = np.degrees(np.arccos(np.clip((np.trace(want[:3, :3].T @ moved[n][:3, :3]) - 1) / 2, -1, 1)))
+                at = [*rest[n][:3, 3], 1]  # the part's own origin
+                gap = np.linalg.norm((moved[n] @ at - want @ at)[:3])
+                if off > 1.0 or gap > 0.5:
+                    bad.append(f"frame {i + 1}: {n} {off:.2f} deg, {gap:.2f} mm off its horn's {deg:.1f} deg")
+        if not (min(turns), max(turns)) == pytest.approx((lo, hi), abs=0.5):
+            bad.append(f"{s} lid horn turns {min(turns):.1f} to {max(turns):.1f} deg, not {lo} to {hi}")
+    assert not bad, bad[:10]
 
 
 def test_exploded_and_print_bed_materials_are_opaque(blend):
