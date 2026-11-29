@@ -204,6 +204,8 @@ def seams(objects):
             pair = sorted({group[f] for f in e.link_faces})
             if len(e.link_faces) == 1 and region[2:] == "eye":
                 key = f"{region[0]} eye white"
+            elif len(e.link_faces) == 1 and region == "torso":  # its open edge, where the head's begins
+                key = "collar"
             elif len(pair) == 2:
                 # the shirt's edge is the collar's, against the hair too (the fixed body's shirt takes the hair's)
                 key = "collar" if "clothes" in pair else "hairline" if "hair" in pair else f"{region[0]} pupil"
@@ -553,7 +555,7 @@ job={'files':{'carrier:1':str(folder/'marker.stl')},'bones':{},'frame':[0,0,0],
      'alpha':{'Mech':1,'Skeleton':.69,'Morty':.33},
      'motion':[[1,{'carrier:1':list(identity)}]],
      'morty':{'surfaces':surfaces,'at':list(at),'floor':1538,
-              'colours':{'face':'#F7CED7','clothes':'#FFFFFF'},
+              'colours':{'face':'#F7CED7','clothes':'#FFFFFF','hair':'#000000'},
               'carriers':{'head':'carrier:1','torso':None},
               'head':list(head),'contours':CONTOURS}}
 job_path=folder/'job.json'
