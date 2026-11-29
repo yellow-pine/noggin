@@ -168,68 +168,49 @@ def cut(bm, poly, view, near=lambda c: True):
 
 
 def contoured(m, objects):
-    """#992: each reference surface cut along Morty's cuts on his sculpt (the job's: skin.cuts(), which split the printed
-    Shells too) and each face given the Motion region and Colour group it falls in. In front of the eyes, an eye's own
-    surface inside its eye white (its dome's foot) is the eye's, all eye white but its pupil, and what is under the mouth
-    line the jaw's; the rest of the moving surfaces is the head's, an eye's surface round its dome too (no lid's: the
-    lids are the mechanism's covers), its hair above and behind the hairline. On the fixed body, the shirt under the
-    collar, the hair above and behind the hairline elsewhere; and so on the neck's surface, which keeps its own faces
-    and rides the head as one (skin.MOTION)."""
-    head, contours, carriers = Matrix(m["head"]), m["contours"], m["carriers"]
-    # shortcut: the neck's surface rides the head whole, its faces under the collar too (the Shells cut the shirt
-    # there, model/morty/shells.py); share them out to the torso once this hidden layer is looked at again
-    moving = [
-        o for o in objects if carriers[o["reference_region"]] and not o["reference_region"].endswith((" lid", "neck"))
-    ]
+    """#992: Morty's surfaces cut along his cuts on his Sculpt (the job's: skin.cuts(), which split the printed Shells
+    too) and each face given the Motion region and Colour group it falls in, then each region's faces gathered into
+    its own surface: under the collar the torso's, all shirt; in front of the eyes, inside an eye white its eye's, all
+    eye white but its pupil, else under the mouth line the jaw's; the rest the head's, his neck's skin with it (no
+    lid's: the lids are the mechanism's covers), its hair above and behind the hairline."""
+    head, contours = Matrix(m["head"]), m["contours"]
     poly = {n: o for n, (_, o) in contours.items()}
-    if len({tuple(x.name for x in o.data.materials) for o in moving}) > 1:
-        raise ValueError("review: Morty's moving surfaces need the same Colour group slots in the same order")
-    shares = {}  # {moving surface: its bmesh, each face's region in the "region" layer, by MOTION order}
-    regions = list(carriers)
+    if len({tuple(x.name for x in o.data.materials) for o in objects}) > 1:
+        raise ValueError("review: Morty's surfaces need the same Colour group slots in the same order")
+    names, regions = [x.name for x in objects[0].data.materials], list(m["carriers"])
+    eyes = [(f"{s} eye", f"{s} eye white", f"{s} pupil") for s in "LR"]
+    shares = []  # each surface's bmesh, each face's region in the "region" layer, by MOTION order
     for o in objects:
         bm = bmesh.new()
         bm.from_mesh(o.data)
         bmesh.ops.transform(bm, matrix=head, verts=bm.verts)
-        own, names = o["reference_region"], [x.name for x in o.data.materials]
-        mine = [f"{own[0]} eye white", f"{own[0]} pupil"] if own.endswith(" eye") else []  # an eye's, on its surface
         cut(bm, poly["hairline"], "side")
-        if o in moving:  # the head's, the jaw's and the eyes', which the cuts share out
-            for n in (*mine, "mouth"):
-                cut(bm, poly[n], "front", ahead)
-        else:
-            cut(bm, poly["collar"], "side")
+        cut(bm, poly["collar"], "side")
+        for n in (*(c for _, *cs in eyes for c in cs), "mouth"):
+            cut(bm, poly[n], "front", ahead)
         c = np.array([f.calc_center_median() for f in bm.faces]).reshape(-1, 3)
-        xz, yz = c[:, [0, 2]], c[:, [1, 2]]
-        hair = inside(yz, poly["hairline"])
-        if o in moving:
-            jaw = (c[:, 1] < 0) & inside(xz, poly["mouth"])
-            eye, pupil = ((c[:, 1] < 0) & inside(xz, poly[n]) for n in mine) if mine else (np.zeros(len(c), bool),) * 2
-        else:
-            shirt = inside(yz, poly["collar"])
+        xz, yz, front = c[:, [0, 2]], c[:, [1, 2]], c[:, 1] < 0
+        shirt, hair, jaw = inside(yz, poly["collar"]), inside(yz, poly["hairline"]), front & inside(xz, poly["mouth"])
+        seen = [(r, front & inside(xz, poly[w]), front & inside(xz, poly[p])) for r, w, p in eyes]
         layer = bm.faces.layers.int.new("region")
         for k, f in enumerate(bm.faces):
-            region, group = own, "hair" if hair[k] else "face"
-            if o not in moving:
-                group = "clothes" if shirt[k] else "hair" if hair[k] else "face"
-            elif eye[k]:
-                group = "pupils" if pupil[k] else "eye whites"
+            eye = next(((r, p[k]) for r, w, p in seen if w[k]), None)
+            if shirt[k]:
+                region, group = "torso", "clothes"
+            elif eye:
+                region, group = eye[0], "pupils" if eye[1] else "eye whites"
             elif jaw[k]:
                 region, group = "jaw", "face"
             else:
-                region = "head"
+                region, group = "head", "hair" if hair[k] else "face"
             f[layer], f.material_index = regions.index(region), names.index(group)
         bmesh.ops.transform(bm, matrix=head.inverted(), verts=bm.verts)
         bm.faces.layers.int.remove(bm.faces.layers.int["piece"])
-        if o in moving:
-            shares[o] = bm
-        else:
-            bm.faces.layers.int.remove(layer)
-            bm.to_mesh(o.data)
-            bm.free()
-    by_region = {o["reference_region"]: o for o in moving}
+        shares.append(bm)
+    by_region = {o["reference_region"]: o for o in objects}
     for code, region in enumerate(regions):
         whole = bmesh.new()
-        for bm in shares.values():
+        for bm in shares:
             part = bm.copy()
             layer = part.faces.layers.int["region"]
             bmesh.ops.delete(part, geom=[f for f in part.faces if f[layer] != code], context="FACES")
@@ -242,13 +223,13 @@ def contoured(m, objects):
         if not whole.faces:
             whole.free()
             if region in by_region:
-                raise ValueError(f"review: no face of Morty's reference falls in its {region} region")
+                raise ValueError(f"review: no face of Morty's falls in its {region} region")
             continue
         if region not in by_region:
-            raise ValueError(f"review: Morty's reference needs a {region} surface for the faces that fall in it")
+            raise ValueError(f"review: Morty needs a {region} surface for the faces that fall in it")
         whole.to_mesh(by_region[region].data)
         whole.free()
-    for bm in shares.values():
+    for bm in shares:
         bm.free()
 
 

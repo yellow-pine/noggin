@@ -530,7 +530,9 @@ at=Matrix.Diagonal((7.13, 7.13, 7.13, 1.0))
 at.translation=(-1200,5000,-600)
 corners=[(x,y,z) for x in (-.5,.5) for y in (-.5,.5) for z in (-.5,.5)]
 quads=[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)]
-surfaces={role:[[(100+x,200+y,z+w) for x,y,w in corners],quads] for role,z in (('head',302),('torso',300))}
+surfaces={role:[[(100+x,200+y,z+w) for x,y,w in corners],quads] for role,z in (('head',330),('torso',300))}
+# the head's frame: the torso box under the collar, 70 mm behind the eyes, the head box over it
+head=Matrix.Translation((487,70-6426,-1729))
 bpy.ops.mesh.primitive_cube_add(size=1)
 cube=bpy.context.object
 bpy.ops.wm.stl_export(filepath=str(folder/'marker.stl'),export_selected_objects=True)
@@ -553,7 +555,7 @@ job={'files':{'carrier:1':str(folder/'marker.stl')},'bones':{},'frame':[0,0,0],
      'morty':{'surfaces':surfaces,'at':list(at),'floor':1538,
               'colours':{'face':'#F7CED7','clothes':'#FFFFFF'},
               'carriers':{'head':'carrier:1','torso':None},
-              'head':list(identity),'contours':CONTOURS}}
+              'head':list(head),'contours':CONTOURS}}
 job_path=folder/'job.json'
 job_path.write_text(json.dumps(job,default=list))
 output=folder/'review.blend'
@@ -589,5 +591,5 @@ def test_mortys_surfaces_are_placed_carried_and_cut_at_the_floor(tmp_path):
         held.close()
     actual = json.loads(next(line.removeprefix("FLOOR ") for line in log.splitlines() if line.startswith("FLOOR ")))
     assert actual["finite"] and actual["carrier"] == "carrier:1"
-    assert actual["head"] == pytest.approx(-600 + 7.13 * 301.5, abs=0.01)  # placed whole, above the floor
+    assert actual["head"] == pytest.approx(-600 + 7.13 * 329.5, abs=0.01)  # placed whole, above the floor
     assert actual["floor"] == pytest.approx(1538, abs=0.001) and actual["caps"] > 0
