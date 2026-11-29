@@ -191,13 +191,18 @@ def plates(stage):
 placed = morty.placed  # the Morty reference's raw frame is his Sculpt's
 
 
+def sculpt():
+    """Morty's Sculpt as git holds it (model/morty), in its raw frame (placed() takes it to the documents')."""
+    return trimesh.load(os.path.join(stages.REPO, morty.SCULPT), process=False)
+
+
 def reference():
     """Morty's surfaces, his Sculpt as git holds it (model/morty) in its raw frame (placed() takes it to the
     documents'): {Motion region: (vertices, faces)}, each face in the region its middle falls in by his cuts, in the
     head's frame (skin.cuts()): under the collar the torso's; in front of the eyes, inside an eye white its eye's, else
     under the mouth line the jaw's; the rest the head's, his neck's skin with it, which rides the head (docs/adr/0030).
     Blender then cuts each along the cuts themselves (blender.py contoured())."""
-    mesh = trimesh.load(os.path.join(stages.REPO, morty.SCULPT), process=False)
+    mesh = sculpt()
     c = trimesh.transform_points(
         mesh.triangles_center, np.linalg.inv(stages.align(*stages.DOCS[DOC]["eyes"])) @ placed()
     )
@@ -215,13 +220,13 @@ def reference():
 
 
 def _morty(stage):
-    """Morty's surfaces (reference()), their place (placed()) and section colours, with one flat cut at the
-    Pedestal's floor."""
+    """Morty's Sculpt (sculpt()), its place (placed()) and section colours, with one flat cut at the Pedestal's floor;
+    Blender shares it out by his cuts as reference() does here."""
     eyes, at = stages.align(*stages.DOCS[DOC]["eyes"]), placed()
     region, box = regions(), pictures.boxes(DOC)
     bare = [n for n, p in stage.parts.items() if stages.stem(p.file) not in (*g.BONES, *skin.SHELLS)]
     return {
-        "surfaces": {r: (v.tolist(), f.tolist()) for r, (v, f) in reference().items()},
+        "surface": (lambda s: (s.vertices.tolist(), s.faces.tolist()))(sculpt()),
         "at": at.tolist(),
         "carriers": CARRIERS,
         "floor": float(min(box[n][0][2] for n in bare if region[n] == "Pedestal")),
