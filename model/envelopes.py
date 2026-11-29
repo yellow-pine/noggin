@@ -291,8 +291,17 @@ def capacitor():
     return cq.Workplane("XY").circle(r).extrude(h)
 
 
+def ballast():
+    """The ballast's steel shot (model/base.py BALLAST): the pocket's inside, filled, in the head's frame."""
+    from model import base  # here: base reads this module's sizes
+
+    (x0, x1), (y0, y1), (z0, z1) = base.BALLAST
+    w = base.BALLAST_WALL
+    return box((x0 + w, x1 - w), (y0 + w, y1 - w), (z0, z1))
+
+
 ENVELOPES = {"servo": servo, "horn": horn, "receiver": shield, "core": core, "switch": switch, "battery": battery}
-ENVELOPES |= {"hub": hub, "power": power, "capacitor": capacitor}
+ENVELOPES |= {"hub": hub, "power": power, "capacitor": capacitor, "ballast": ballast}
 ENVELOPES |= {
     "standard servo": standard_servo,
     "standard horn": standard_horn,

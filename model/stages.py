@@ -114,6 +114,7 @@ def base_sub():
     }
     boards = candidates.switch_board() | candidates.power_board()
     parts |= {f"{name}:1": part(stl(mesh), at, BOARD) for name, (mesh, at) in boards.items()}
+    parts["ballast:1"] = part(stl("ballast"), None, (candidates.SHOT_G_CM3, "steel shot, packed"))  # #879
     return Sub(parts, {})
 
 

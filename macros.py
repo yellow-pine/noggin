@@ -316,6 +316,7 @@ HARDWARE = {
     "hub": "USB-C hub",
     "power": "power-path board",
     "capacitor": "bulk capacitor",
+    "ballast": "steel shot ballast",
     "standard servo": "standard servo",
     "standard horn": "standard servo horn",
     "pan bearing": "pan bearing",

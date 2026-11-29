@@ -81,6 +81,14 @@ SWITCH_AT = (20.0, 105.0)
 # the power-path board (#858: charges the pack from the USB-C port and feeds the Shields through the switch board)
 # lying flat on the foot across his chest, where it is widest, 1 mm behind the pack: its middle's (x, y) (inferred)
 POWER_AT = (0.0, 79.4)
+# the ballast (Cansin, 2026-11-29, #893's thirteenth and fourteenth rounds): steel shot poured into a pocket on the foot at the back of
+# the storey, beside the power-path board on his right, under the lid: it holds the centre of mass back from the
+# foot's front edge, which binds as the head nods (the sim's tip-over margin while moving, model/test_report.py). The
+# pocket's outside, x and y, from the foot to under the lid: 1 mm behind the board, clear of the lid's cone on the
+# post at x -41.9 and of the light pipe at x -16 (model/review/test_torso.py); its walls; the shot's density packed, steel's 7.85
+# g/cm3 at about 62% (inferred)
+BALLAST = ((-35.5, -18.5), (POWER_AT[1] + 21.0, 114.5), (FOOT_Z + FOOT_T, neck.MOUNT_Z[0] - LID_T - 0.5))
+BALLAST_WALL, SHOT_G_CM3 = 1.2, 4.9
 # the board's own charge light, at its back edge 16 mm to his right (#879 pick 3, where the shirt's opening comes):
 # its x. A 3 mm light pipe runs straight back from it to the opening, level with it (model/review/test_torso.py
 # holds its way clear); where the light is on the board, and that it shows at its back edge, are inferred

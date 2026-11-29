@@ -40,7 +40,8 @@ The ranges are the model's, in servo degrees, where every part sweeps clear; the
 1. **Torso**: a ribcage of primitives on a floor plate inside Morty's shirt, the Mech standing on the plate
    (#879): posts up from the plate, ribs round them over the **torso lid**, and in the storey under the lid the pack
    lying across the front, the power-path board flat behind it and the switch board standing behind that, its lever
-   back toward his back. The **neck socket** bolts to the lid: four countersunk screws up through it, a nut on each
+   back toward his back. Behind the board on his right a pocket on the foot takes the ballast: fill it with steel
+   shot to its top before the lid goes on; it keeps the Mech standing as the head nods. The **neck socket** bolts to the lid: four countersunk screws up through it, a nut on each
    over the socket's flange; the neck cable runs down through the lid's hole beside it. The lid, with the socket,
    drops in past the ribs onto a cone on each post. The **neck tube** stands in the socket, a pivot screw across
    both; the neck cable runs up its bore from the socket's open side. The **cervical carrier** slides onto the tube's
