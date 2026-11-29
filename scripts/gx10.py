@@ -199,8 +199,8 @@ def stage_inputs(host, home, inputs, job_id):
     """Explicit private file inputs become immutable, owner-only content-addressed remote files."""
     staged = {}
     for name, source in inputs.items():
-        if not re.fullmatch(r"NOGGIN_(?:MORTY|PRIVATE_[A-Z0-9_]+)", name):
-            raise ValueError("private input names must be NOGGIN_MORTY or NOGGIN_PRIVATE_...")
+        if not re.fullmatch(r"NOGGIN_PRIVATE_[A-Z0-9_]+", name):
+            raise ValueError("private input names must be NOGGIN_PRIVATE_...")
         source = Path(source)
         digest = checksum(source)
         private = Path(home) / "noggin-private"
@@ -276,7 +276,7 @@ def native_attempt(request_path, request):
             cache.mkdir(mode=0o700, exist_ok=True)
             inputs = request.get("inputs", {})
             for name, source in inputs.items():
-                if not re.fullmatch(r"NOGGIN_(?:MORTY|PRIVATE_[A-Z0-9_]+)", name):
+                if not re.fullmatch(r"NOGGIN_PRIVATE_[A-Z0-9_]+", name):
                     raise ValueError("invalid private input name")
                 if not Path(source["path"]).resolve().is_relative_to(private.resolve() / "inputs"):
                     raise ValueError("private input must use its immutable staging directory")
@@ -362,7 +362,6 @@ def native_attempt(request_path, request):
                         str(repo / "model/review/verify.py"),
                         "--",
                         str(root / "verification.json"),
-                        "1" if "NOGGIN_MORTY" in inputs else "0",
                     ]
                 )
             flow += f"; code=$?; cat /sys/fs/cgroup/memory.peak >{shlex.quote(str(root / 'memory.peak'))}; exit $code"
@@ -504,19 +503,9 @@ def submit(host, command, fetch, review=False):
     inputs = json.loads(os.environ.get("NOGGIN_GX10_INPUTS", "{}"))
     if not isinstance(inputs, dict):
         raise ValueError("NOGGIN_GX10_INPUTS must map private input names to local files")
-    if os.environ.get("NOGGIN_MORTY"):
-        inputs.setdefault("NOGGIN_MORTY", os.environ["NOGGIN_MORTY"])
     if review:
         target.parent.mkdir(parents=True, exist_ok=True)
         begin_review(target, latest, {"id": job_id, "commit": commit})
-        common = Path(
-            subprocess.check_output(
-                ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], text=True
-            ).strip()
-        ).parent
-        source = common / "docs/references/morty/chelscct-morty-smith/morty-review.blend"
-        if source.is_file():
-            inputs.setdefault("NOGGIN_MORTY", str(source))
     request["inputs"] = stage_inputs(host, home, inputs, job_id)
     atomic_json(local / "request.json", request)
     transfer(host, local / "request.json", f"{root}/request.json", upload=True)

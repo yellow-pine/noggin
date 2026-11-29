@@ -132,9 +132,8 @@ Thanks for stopping by. noggin is a small hobby project, run in the open.
   A change to model/ (parts, geometry, MuJoCo) also passes `just linux-test <its tests>` before its push: `just ours`
   and those tests in the CI base image under Docker, since Linux's OCCT fails parts macOS's builds (#737, #772).
   `just check-light` is the PR gate's `Code` job: `just lint` and the tests not marked `model` (every test that builds
-  or reads our parts is, and runs in the `Model` shards, #808; a check that needs the private Morty reference runs
-  with the review's instead, on the parts `just review` built, `NOGGIN_REVIEW` set: the head's turns in
-  `model/review/test_hidden.py`).
+  or reads our parts is, and runs in the `Model` shards, #808; a check of the written review file runs with the
+  review's instead, on the parts `just review` built, `NOGGIN_REVIEW` set: `model/review/test_review.py`).
   A heavy Python job an agent needs before CI (the sim, CoACD, every test, the warp maths) runs on Cansin's GX10, never
   the laptop: `just gx10 <command>` (`just gx10 uv run just test`) runs the branch's pushed commits in the bounded native
   worker; `FETCH` names repo-relative outputs returned from its immutable job snapshot. `just gx10-setup` builds the CI
@@ -144,14 +143,14 @@ Thanks for stopping by. noggin is a small hobby project, run in the open.
   retries the same job once at 64 GiB after a fresh system-headroom check, recording both attempts. Keep the Mac's 3 GB Blender
   safety ceiling. The SSH controller is detached, so computation continues when the Mac disconnects.
 
-  Cansin's editable Morty reference stays authoritative on the Mac. Its full mesh, paint and fit data may be staged over
-  the existing Tailscale SSH connection into the trusted GX10's private, hash-versioned input cache. These inputs and
-  reference-containing results stay excluded from git, public CI uploads and publication; a shared writable mount is
+  A private input (fit data) may be staged over the existing Tailscale SSH connection into the trusted GX10's private,
+  hash-versioned input cache. These inputs and their results stay excluded from git, public CI uploads and
+  publication; a shared writable mount is
   unnecessary. One writer owns each source; the remote worker reads immutable inputs and returns candidates.
   Ordinary fitting jobs select additional local files with `NOGGIN_GX10_INPUTS`, a JSON map such as
   `{"NOGGIN_PRIVATE_FIT":"/local/neutral-world.npz"}`; the named environment variable inside the worker points to its
-  immutable staged copy. Names use `NOGGIN_PRIVATE_...` or `NOGGIN_MORTY`; an explicit local `NOGGIN_MORTY` is also staged
-  for ordinary jobs. The generated-review command selects the canonical reference automatically.
+  immutable staged copy. Names use `NOGGIN_PRIVATE_...`. The review needs none: it reads Morty's committed Sculpt
+  (model/morty, #893's twelfth round).
 
   `just review` builds and checks on GX10, then delivers a version/commit/hash-verified review with a backup and atomic
   publication. An older job cannot replace a newer requested review. The Mac remains the interactive Blender viewer;

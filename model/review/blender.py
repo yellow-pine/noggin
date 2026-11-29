@@ -4,8 +4,8 @@
 
 assemble: on the Skeleton scene, the Scene Mech swapped for the document (model/skeleton/export.py swap), the finish's
 numbers set, the layers made (Mech, Skeleton, Skin and Morty, each in Skull, Mechanism and Pedestal; raw bones to
-helpers), coloured at their alpha: the Skin the Shells cut from the Sculpt and the eyeball caps, Morty the private
-reference, which the scenes step puts out of view among the helpers (the Skin shows his surface). <bone stem>: that
+helpers), coloured at their alpha: the Skin the Shells cut from the Sculpt and the eyeball caps, Morty the Sculpt
+itself (review.reference()), which the scenes step puts out of view among the helpers (the Skin shows his surface). <bone stem>: that
 bone's finish baked into its mesh. scenes: the motion, then the
 Exploded, Print bed and (before) Before and after scenes, linked copies of the same meshes."""
 
@@ -61,91 +61,46 @@ def place(o, part, region, layer):
 
 
 def morty(m):
-    """Private semantic surfaces, painted by Colour group and carried by live parts (the neck's by the head's); fixed
-    body surfaces never key.
-    The editable source stays local and is read without being rewritten."""
-    with bpy.data.libraries.load(m["blend"]) as (src, dst):
-        if "Morty reference" not in src.collections:
-            raise ValueError("review: local Morty needs an editable Morty reference collection with semantic meshes")
-        dst.collections = ["Morty reference"]
-    source = dst.collections[0]
-    objects = [o for o in source.all_objects if o.type == "MESH"]
-    roles = [o.get("reference_region") for o in objects]
-    carriers = m["carriers"]  # skin.MOTION: the one source the Shells ride by too
-    fixed = {r for r, c in carriers.items() if c is None}
-    if not all(r in carriers for r in roles) or len(set(roles)) != len(roles) or not (fixed | {"head"}) <= set(roles):
-        raise ValueError(
-            f"review: Morty needs distinct Motion regions of {sorted(carriers)}, head, neck, shoulders and torso among them"
-        )
-    witnesses = {"witness neck": "neck", "witness L shoulder": "shoulders", "witness R shoulder": "shoulders"}
-    if not witnesses.keys() <= {g.name for o in objects for g in o.vertex_groups}:
-        raise ValueError("review: local Morty needs independent neck and shoulder vertex witnesses")
-    ratio = min(1.0, MORTY_FACES / max(1, sum(len(o.data.polygons) for o in objects)))
-    for o in objects:
-        carrier = carriers[o["reference_region"]]
-        if o.get("carrier", carrier) != carrier:
-            raise ValueError(f"review: Morty's {o['reference_region']} names carrier {o['carrier']}, not {carrier}")
-        if carrier:
-            o["carrier"] = carrier
-        if any(witnesses[g.name] != o["reference_region"] for g in o.vertex_groups if g.name in witnesses):
-            raise ValueError("review: Morty's independent anatomical witness is in the wrong semantic region")
-        if o.get("display_region") not in REGIONS or "part" in o:
-            raise ValueError("review: private reference surfaces need a display_region and must not be print parts")
-        if carrier and carrier not in JOB_REST:
-            raise ValueError(f"review: Morty's carrier {carrier} is absent from the live model")
-        if not o.data.polygons or not o.data.materials:
-            raise ValueError("review: local Morty surfaces need painted meshes")
-        for slot in o.material_slots:
-            if not slot.material or slot.material.name not in m["colours"]:
-                raise ValueError("review: local Morty materials must be named by Skin Colour group")
-            slot.material.diffuse_color = lin(m["colours"][slot.material.name], JOB["alpha"]["Morty"])
-        world = o.matrix_world.copy()
-        for c in list(o.users_collection):
-            c.objects.unlink(o)
-        bpy.data.collections[f"Morty {o['display_region']}"].objects.link(o)
-        bpy.context.view_layer.update()
-        dg = bpy.context.evaluated_depsgraph_get()
-        o.data = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
-        o.modifiers.clear()
-        if ratio < 1.0:
-            dec = o.modifiers.new("Decimate", "DECIMATE")
-            dec.ratio = ratio
-            with bpy.context.temp_override(object=o, active_object=o):
-                bpy.ops.object.modifier_apply(modifier=dec.name)
-        o.parent = None
-        o.animation_data_clear()
-        o.matrix_world = Matrix.Identity(4)
-        at = Matrix(m["at"]) @ world
-        normals = [n.vector.copy() for n in o.data.corner_normals] if o.data.has_custom_normals else []
-        o.data.transform(at)
-        if normals:
-            # Mesh.transform can change thin faces' normal spaces; retain the authored directions.
-            normal_at = at.to_3x3().inverted().transposed()
-            o.data.normals_split_custom_set([(normal_at @ n).normalized() for n in normals])
-        bm = bmesh.new()
-        bm.from_mesh(o.data)
-        floor = m["floor"]
-        bmesh.ops.bisect_plane(
-            bm,
-            geom=[*bm.verts, *bm.edges, *bm.faces],
-            plane_co=(0, 0, floor),
-            plane_no=(0, 0, 1),
-            clear_inner=True,
-            dist=1e-5,
-        )
-        rim = [e for e in bm.edges if e.is_boundary and all(abs(v.co.z - floor) < 1e-4 for v in e.verts)]
-        caps = bmesh.ops.holes_fill(bm, edges=rim)["faces"]
-        if any(e.is_boundary for e in rim):
-            raise ValueError("review: Morty's floor cannot be capped; close the local reference's arm/base cuts first")
-        if caps:
-            clothes = next(i for i, mat in enumerate(o.data.materials) if mat.name == "clothes")
-            for f in caps:
-                f.material_index = clothes
-        bm.to_mesh(o.data)
-        bm.free()
-        o.color, o.hide_render = (1, 1, 1, JOB["alpha"]["Morty"]), True
-    contoured(m, objects)
-    bpy.data.collections.remove(source)
+    """His Sculpt (review.job()'s), one surface painted by Colour group (a slot each, in one order), placed and cut at
+    the floor, then shared out by his cuts into a surface a Motion region (contoured()), each carried by its live part
+    (the head's by the gimbal frame); the fixed torso never keys."""
+    me = bpy.data.meshes.new("Morty")
+    verts, faces = m["surface"]
+    me.from_pydata(verts, [], faces)
+    for group in m["colours"]:
+        me.materials.append(bpy.data.materials.get(group) or bpy.data.materials.new(group))
+        me.materials[group].diffuse_color = lin(m["colours"][group], JOB["alpha"]["Morty"])
+    o = bpy.data.objects.new("Morty", me)
+    bpy.data.collections["Morty"].objects.link(o)
+    ratio = min(1.0, MORTY_FACES / max(1, len(me.polygons)))
+    if ratio < 1.0:
+        dec = o.modifiers.new("Decimate", "DECIMATE")
+        dec.ratio = ratio
+        with bpy.context.temp_override(object=o, active_object=o):
+            bpy.ops.object.modifier_apply(modifier=dec.name)
+    o.data.transform(Matrix(m["at"]))
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    floor = m["floor"]
+    bmesh.ops.bisect_plane(
+        bm,
+        geom=[*bm.verts, *bm.edges, *bm.faces],
+        plane_co=(0, 0, floor),
+        plane_no=(0, 0, 1),
+        clear_inner=True,
+        dist=1e-5,
+    )
+    rim = [e for e in bm.edges if e.is_boundary and all(abs(v.co.z - floor) < 1e-4 for v in e.verts)]
+    caps = bmesh.ops.holes_fill(bm, edges=rim)["faces"]
+    if any(e.is_boundary for e in rim):
+        raise ValueError("review: Morty's floor cannot be capped: his Sculpt is open at the base plane")
+    if caps:
+        clothes = next(i for i, mat in enumerate(o.data.materials) if mat.name == "clothes")
+        for f in caps:
+            f.material_index = clothes
+    bm.to_mesh(o.data)
+    bm.free()
+    contoured(m, o)
 
 
 VIEWS = {"front": (0, 2), "side": (1, 2)}  # a contour's plane's axes in the head's frame; it sweeps along the third
@@ -202,89 +157,64 @@ def cut(bm, poly, view, near=lambda c: True):
                     pieces.setdefault(f[piece], set()).add(f)
 
 
-def contoured(m, objects):
-    """#992: each reference surface cut along Morty's cuts on his sculpt (the job's: skin.cuts(), which split the printed
-    Shells too) and each face given the Motion region and Colour group it falls in. In front of the eyes, an eye's own
-    surface inside its eye white (its dome's foot) is the eye's, all eye white but its pupil, and what is under the mouth
-    line the jaw's; the rest of the moving surfaces is the head's, an eye's surface round its dome too (no lid's: the
-    lids are the mechanism's covers), its hair above and behind the hairline. On the fixed body, the shirt under the
-    collar, the hair above and behind the hairline elsewhere; and so on the neck's surface, which keeps its own faces
-    and rides the head as one (skin.MOTION)."""
-    head, contours, carriers = Matrix(m["head"]), m["contours"], m["carriers"]
-    # shortcut: the neck's surface rides the head whole, its faces under the collar too (the Shells cut the shirt
-    # there, model/morty/shells.py); share them out to the torso once this hidden layer is looked at again
-    moving = [
-        o for o in objects if carriers[o["reference_region"]] and not o["reference_region"].endswith((" lid", "neck"))
-    ]
-    poly = {n: o for n, (_, o) in contours.items()}
-    if len({tuple(x.name for x in o.data.materials) for o in moving}) > 1:
-        raise ValueError("review: Morty's moving surfaces need the same Colour group slots in the same order")
-    shares = {}  # {moving surface: its bmesh, each face's region in the "region" layer, by MOTION order}
-    regions = list(carriers)
-    for o in objects:
-        bm = bmesh.new()
-        bm.from_mesh(o.data)
-        bmesh.ops.transform(bm, matrix=head, verts=bm.verts)
-        own, names = o["reference_region"], [x.name for x in o.data.materials]
-        mine = [f"{own[0]} eye white", f"{own[0]} pupil"] if own.endswith(" eye") else []  # an eye's, on its surface
-        cut(bm, poly["hairline"], "side")
-        if o in moving:  # the head's, the jaw's and the eyes', which the cuts share out
-            for n in (*mine, "mouth"):
-                cut(bm, poly[n], "front", ahead)
+def contoured(m, source):
+    """#992: Morty's surface `source` cut along his cuts on his Sculpt (the job's: skin.cuts(), which split the
+    printed Shells too), each face given the Motion region and Colour group it falls in, then each region's faces its
+    own surface in its place (Morty Skull or Morty Pedestal), carried by its live part, and `source` removed: under
+    the collar the torso's, all shirt; in front of the eyes, inside an eye white its eye's, all eye white but its
+    pupil, else under the mouth line the jaw's; the rest the head's, his neck's skin with it (no lid's: the lids are
+    the mechanism's covers), its hair above and behind the hairline."""
+    head, poly, carriers = Matrix(m["head"]), {n: o for n, (_, o) in m["contours"].items()}, m["carriers"]
+    names, regions = [x.name for x in source.data.materials], list(carriers)
+    eyes = [(f"{s} eye", f"{s} eye white", f"{s} pupil") for s in "LR"]
+    bm = bmesh.new()
+    bm.from_mesh(source.data)
+    bmesh.ops.transform(bm, matrix=head, verts=bm.verts)
+    cut(bm, poly["hairline"], "side")
+    cut(bm, poly["collar"], "side")
+    for n in (*(c for _, *cs in eyes for c in cs), "mouth"):
+        cut(bm, poly[n], "front", ahead)
+    c = np.array([f.calc_center_median() for f in bm.faces]).reshape(-1, 3)
+    xz, yz, front = c[:, [0, 2]], c[:, [1, 2]], c[:, 1] < 0
+    shirt, hair, jaw = inside(yz, poly["collar"]), inside(yz, poly["hairline"]), front & inside(xz, poly["mouth"])
+    seen = [(r, front & inside(xz, poly[w]), front & inside(xz, poly[p])) for r, w, p in eyes]
+    layer = bm.faces.layers.int.new("region")
+    for k, f in enumerate(bm.faces):
+        eye = next(((r, p[k]) for r, w, p in seen if w[k]), None)
+        if shirt[k]:
+            r, group = "torso", "clothes"
+        elif eye:
+            r, group = eye[0], "pupils" if eye[1] else "eye whites"
+        elif jaw[k]:
+            r, group = "jaw", "face"
         else:
-            cut(bm, poly["collar"], "side")
-        c = np.array([f.calc_center_median() for f in bm.faces]).reshape(-1, 3)
-        xz, yz = c[:, [0, 2]], c[:, [1, 2]]
-        hair = inside(yz, poly["hairline"])
-        if o in moving:
-            jaw = (c[:, 1] < 0) & inside(xz, poly["mouth"])
-            eye, pupil = ((c[:, 1] < 0) & inside(xz, poly[n]) for n in mine) if mine else (np.zeros(len(c), bool),) * 2
-        else:
-            shirt = inside(yz, poly["collar"])
-        layer = bm.faces.layers.int.new("region")
-        for k, f in enumerate(bm.faces):
-            region, group = own, "hair" if hair[k] else "face"
-            if o not in moving:
-                group = "clothes" if shirt[k] else "hair" if hair[k] else "face"
-            elif eye[k]:
-                group = "pupils" if pupil[k] else "eye whites"
-            elif jaw[k]:
-                region, group = "jaw", "face"
-            else:
-                region = "head"
-            f[layer], f.material_index = regions.index(region), names.index(group)
-        bmesh.ops.transform(bm, matrix=head.inverted(), verts=bm.verts)
-        bm.faces.layers.int.remove(bm.faces.layers.int["piece"])
-        if o in moving:
-            shares[o] = bm
-        else:
-            bm.faces.layers.int.remove(layer)
-            bm.to_mesh(o.data)
-            bm.free()
-    by_region = {o["reference_region"]: o for o in moving}
-    for code, region in enumerate(regions):
-        whole = bmesh.new()
-        for bm in shares.values():
-            part = bm.copy()
-            layer = part.faces.layers.int["region"]
-            bmesh.ops.delete(part, geom=[f for f in part.faces if f[layer] != code], context="FACES")
-            part.faces.layers.int.remove(layer)
-            me = bpy.data.meshes.new("share")
-            part.to_mesh(me)
-            part.free()
-            whole.from_mesh(me)
-            bpy.data.meshes.remove(me)
-        if not whole.faces:
-            whole.free()
-            if region in by_region:
-                raise ValueError(f"review: no face of Morty's reference falls in its {region} region")
+            r, group = "head", "hair" if hair[k] else "face"
+        f[layer], f.material_index = regions.index(r), names.index(group)
+    bmesh.ops.transform(bm, matrix=head.inverted(), verts=bm.verts)
+    bm.faces.layers.int.remove(bm.faces.layers.int["piece"])
+    layer = bm.faces.layers.int["region"]  # again: removing a layer leaves the old handle reading garbage
+    present = {f[layer] for f in bm.faces}
+    for code, r in enumerate(regions):
+        if code not in present:
             continue
-        if region not in by_region:
-            raise ValueError(f"review: Morty's reference needs a {region} surface for the faces that fall in it")
-        whole.to_mesh(by_region[region].data)
-        whole.free()
-    for bm in shares.values():
-        bm.free()
+        part = bm.copy()
+        own = part.faces.layers.int["region"]
+        bmesh.ops.delete(part, geom=[f for f in part.faces if f[own] != code], context="FACES")
+        part.faces.layers.int.remove(own)
+        me = source.data.copy()
+        me.name = r
+        part.to_mesh(me)
+        part.free()
+        o = bpy.data.objects.new(r, me)
+        o["reference_region"] = r
+        if carriers[r]:
+            if carriers[r] not in JOB_REST:
+                raise ValueError(f"review: Morty's carrier {carriers[r]} is absent from the live model")
+            o["carrier"] = carriers[r]
+        o.color, o.hide_render = (1, 1, 1, JOB["alpha"]["Morty"]), True
+        bpy.data.collections[f"Morty {'Skull' if carriers[r] else 'Pedestal'}"].objects.link(o)
+    bm.free()
+    bpy.data.objects.remove(source)
 
 
 def assemble():
@@ -308,10 +238,7 @@ def assemble():
     for o in list(bpy.data.collections[export.FINISHED].objects):  # the bare copies: the document wears the worn
         bpy.data.objects.remove(o)
     bpy.data.collections.remove(bpy.data.collections[export.FINISHED])
-    if JOB["morty"]:
-        morty(JOB["morty"])
-    else:
-        print("review: no local sectioned Morty reference (NOGGIN_MORTY); his layer stays empty", flush=True)
+    morty(JOB["morty"])
 
 
 def bake(stem):
@@ -460,8 +387,8 @@ def scenes():
         bpy.data.collections.remove(before)
     for s in bpy.data.scenes:  # each scene's matrix_world, else stale until it is shown
         s.view_layers[0].update()
-    # the private reference: out of view among the helpers (Cansin, 2026-11-27: the Skin's Shells show his surface),
-    # where the motion checks still read its regions and witnesses
+    # Morty: out of view among the helpers (Cansin, 2026-11-27: the Skin's Shells show his surface), where the motion
+    # checks still read its regions
     main.collection.children.unlink(bpy.data.collections["Morty"])
     bpy.data.collections["helpers"].children.link(bpy.data.collections["Morty"])
     for w in bpy.context.window_manager.windows:

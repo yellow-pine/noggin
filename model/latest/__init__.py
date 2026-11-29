@@ -173,14 +173,13 @@ def records():
     return main, prs
 
 
-def export(c, morty=review.MORTY):
+def export(c):
     """The candidate's assembled review file (model/review's assemble step, at rest, no Finish) and its job, cached by
-    commit and the Morty reference's stamp; raises with the reason when its export fails."""
+    commit; raises with the reason when its export fails."""
     home = os.path.join(CACHE, c["sha"])
-    stamp = os.stat(morty).st_mtime_ns if os.path.isfile(morty) else "none"
-    blend = os.path.join(home, f"assembled-{stamp}.blend")
+    blend = os.path.join(home, "assembled.blend")
     if os.path.isfile(blend):
-        return blend, os.path.join(home, f"job-{stamp}.json")
+        return blend, os.path.join(home, "job.json")
     src = os.path.join(home, "src")
     py, log = os.path.join(stages.REPO, ".venv/bin/python"), os.path.join(home, "export.log")
     if not os.path.isfile(os.path.join(src, "model/build/ours/.done")):
@@ -198,8 +197,8 @@ def export(c, morty=review.MORTY):
         _logged("its parts", [py, "-m", "model.ours"], src, log, BLENDER="/nonexistent")
         open(os.path.join(src, "model/build/ours/.done"), "w").close()
     print(f"latest: assembling {c['name']} {c['sha'][:7]}", flush=True)
-    _logged("its assemble", [py, EXPORT, blend, morty], src, log, PYTHONPATH=src)
-    return blend, os.path.join(home, f"job-{stamp}.json")
+    _logged("its assemble", [py, EXPORT, blend], src, log, PYTHONPATH=src)
+    return blend, os.path.join(home, "job.json")
 
 
 def shells(src):
@@ -224,7 +223,7 @@ def _logged(what, args, cwd, log, **env):
         raise RuntimeError(f"{what} failed: {last[0][:200]} (log: {log})")
 
 
-def build(out=LATEST, morty=review.MORTY):
+def build(out=LATEST):
     """The latest file at `out`: each layer's candidate exported (cached), then composed in one Blender, written beside
     `out` and renamed into place with its receipt, under its lock (one writer) and the heavy lock (one heavy job)."""
     main, prs = records()
@@ -236,7 +235,7 @@ def build(out=LATEST, morty=review.MORTY):
         for layer, c in picked.items():
             if c["sha"] not in done:
                 try:
-                    done[c["sha"]] = (*export(c, morty), None)
+                    done[c["sha"]] = (*export(c), None)
                 except Exception as e:  # noqa: BLE001 the layer stays empty, its reason in its label
                     done[c["sha"]] = (None, None, str(e))
             blend, job, reason = done[c["sha"]]

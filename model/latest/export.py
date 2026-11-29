@@ -2,7 +2,7 @@
 raw bones need alone), then its review's job at rest and its review's assemble step, written to the latest file's cache
 (model/latest export()).
 
-  PYTHONPATH=<src> python model/latest/export.py <assembled.blend> <morty.blend>
+  PYTHONPATH=<src> python model/latest/export.py <assembled.blend>
 
 The job is the candidate's own review.job() with what assemble never reads left out: the plates and the motion past
 its rest pose, the Exploded offsets, and the unfinished bones' meshes (a point stands in for their boxes)."""
@@ -15,8 +15,7 @@ import types
 import numpy as np
 import trimesh
 
-out, morty = sys.argv[1:3]
-os.environ["NOGGIN_MORTY"] = morty  # before the review reads it
+out = sys.argv[1]
 from model import skeleton, stages  # noqa: E402 the candidate's, from PYTHONPATH
 
 head = stages.align(*stages.DOCS[skeleton.DOC]["eyes"]).tolist()  # first: the raw bones need it alone
@@ -35,7 +34,7 @@ pictures.offsets = lambda doc, level: {n: np.zeros(3) for n in stages.STAGES[doc
 review.plates = lambda stage: {}
 review.motion = lambda stage, curves: [(1, {n: p.matrix for n, p in stage.parts.items()})]
 job = review.job("coarse") | {"head": head}
-path = out.replace("assembled-", "job-").removesuffix(".blend") + ".json"
+path = out.replace("assembled", "job").removesuffix(".blend") + ".json"
 with open(path, "w") as f:
     json.dump(job, f)
 part = out.removesuffix(".blend") + ".tmp.blend"
