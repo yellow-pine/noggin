@@ -55,7 +55,10 @@ def test_the_switchs_lever_slides_behind_its_opening():
 def test_the_light_pipes_way_back_from_the_power_path_boards_light_is_clear():
     """#879 (Cansin's pick 3): a 3 mm light pipe runs straight back from the power-path board's charge light (its back
     edge at base.LIGHT_X, inferred) to its opening on his back (skin.OPENINGS), level with it: it starts on the
-    board's back face, within its height and width, and shares nothing with any part of either Mech at rest."""
+    board's back face, within its height and width, and shares nothing with any part of either Mech at rest. The
+    Shells aside: it ends in the shirt's opening, which is its own size (model/morty/test_shells.py holds the opening),
+    so the two meet line to line and their meshes' chords share 0.003 mm3 (measured, #850: the first document to wear
+    the shirt)."""
     x, w, _, _ = skin.OPENINGS["charge light"]
     z, start = base.FOOT_Z + skin.OPENING_Z, base.POWER_AT[1] + envelopes.POWER[1][1]
     (bx0, bx1), _, (bz0, bz1) = envelopes.POWER
@@ -66,6 +69,8 @@ def test_the_light_pipes_way_back_from_the_power_path_boards_light_is_clear():
         pipe = shells.m3.Manifold.cylinder(200.0, w / 2, circular_segments=32)
         pipe = pipe.transform((eyes @ [[1, 0, 0, x], [0, 0, 1, start + 0.01], [0, -1, 0, z], [0, 0, 0, 1]])[:3])
         for name, part in stage.parts.items():
+            if stages.stem(part.file) in skin.SHELLS:
+                continue
             mesh = mjcf._mesh(part.file, None)
             mesh = mesh if mesh.is_volume else mesh.convex_hull
             solid = shells._solid(mesh.vertices, mesh.faces).transform(part.matrix[:3])
