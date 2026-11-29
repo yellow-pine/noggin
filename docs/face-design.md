@@ -2,8 +2,7 @@
 
 > [!NOTE]
 > **Upcoming (#51):** being designed, not built yet; #51 holds the whole spec. No Shell is drawn by hand: a Skin is
-> cut from its Character's sculpt (docs/adr/0027). Morty's are cut; the eyeball caps are the only Shells a document
-> wears until his go on (#850).
+> cut from its Character's sculpt (docs/adr/0027). Morty's are cut, and the realistic Stage 3 wears them (#850).
 
 The Mech is one shared Skeleton that wears a Skin: a set of cosmetic Shells held on by magnets, swapped by pulling one
 set off and pressing the other on. Both are parts in the model (model/printed), our own design, but for the
@@ -53,8 +52,7 @@ front and a back half on a seam over each shoulder and down each arm's side, the
 switch, the USB-C port and the charge light (#879). The face is open inside each eye's own outline, where the
 eyeball is the eye white; an open lid's edge shows at the rim. Round each opening its wall is thinned from inside,
 to 0.4 mm or more on the outline, so it reaches the outline over the lids, which keep 0.5 mm from it (docs/adr/0028). Every seam is a 0.8 mm gap, and the shirt and the
-face give way where the head and the jaw move against them (docs/adr/0029). *Upcoming (#850): the rest of their
-[Seats](#seats-and-magnets), and room for them round the mechanism and the bones.* *Upcoming (#864): each Core's USB-C opening, and the Torso's, is cut through the Shells over it,
+face give way where the head and the jaw move against them (docs/adr/0029). *Upcoming (#864): each Core's USB-C opening, and the Torso's, is cut through the Shells over it,
 the hair and the shirt, for a plug.*
 
 What the model has of them today (model/skin.py, model/printed/skin.py):
