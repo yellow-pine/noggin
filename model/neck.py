@@ -123,7 +123,7 @@ TUBE_PROOF_MPA, TUBE_E_MPA = 140.0, 70_000.0
 # recalled, not read)
 M3 = {"stress_mm2": 5.03, "proof_mpa": 450.0, "tensile_mpa": 700.0, "nut_flats": 5.5}
 # the neck socket (model/printed/neck.py): its tower grips the tube from its foot up to C7's foot (the path's third
-# point), through the lid's slot; its flange lies on the Torso's floor under four M3, countersunk from under the floor,
+# point); its flange lies on the Torso's lid, the neck's floor (#879), under four M3, countersunk from under the lid,
 # a nut on each over the flange (#1062): SOCKET_SCREWS, (x, y)
 SOCKET_TOP_Z = CERVICAL_PATH[2][1]
 SOCKET_FLANGE = ((-22.0, 22.0), (48.0, 78.0), 5.0)  # x, y, its thickness
@@ -209,7 +209,7 @@ BEND_X = 10  # the flexing spans' floor: 10 x the lead's diameter (docs/research
 # its clamps in front of the pan axis at this radius: the post's, over where the neck cable leaves it, then the yoke's disc's
 PAN_SPAN = (18.0, (-112.0, -82.0))
 # a bend that never flexes, at least 3 x the lead's diameter (the same source's minimum; 10 x is its optimum): the
-# leads' turn out of the neck tube's foot onto the Torso's floor, which has 13.6 mm under the tube (#1075)
+# leads' turn out of the neck tube's foot onto the Torso's lid, which has 13.6 mm under the tube (#1075)
 STATIC_BEND_X = 3
 # the parts the tilt turns with the eye gimbal: model/report.py weighs the head from them
 HEAD = ("head mount:1", "jaw:1", "jaw bar:1", "mouth servo:1", "mouth horn:1")

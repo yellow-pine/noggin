@@ -12,7 +12,6 @@ from scipy.spatial import ConvexHull, cKDTree
 from model import base, envelopes, skeleton, stages
 from model import geometry as g
 from model import gimbal as gm
-from model import neck as nk
 from model.test_envelopes import BOXES, solid
 
 TOUCH_MM = 0.5  # two parts touch: a fit's clearance (a pin in its bore, a servo in its collar) is under it
@@ -72,11 +71,11 @@ def _box(mesh, m):
     return v.min(axis=0).round(2).tolist(), v.max(axis=0).round(2).tolist()
 
 
-def test_the_cores_lie_on_the_cranium_tray_and_the_switch_and_power_path_boards_on_the_torsos_floor():
+def test_the_cores_lie_on_the_cranium_tray_and_the_switch_and_power_path_boards_on_the_torsos_foot():
     """#858: each Core under its Shield lies flat on the cranium tray (base.TRAY_Z), Core 1 at -x, Core 2 its mirror
-    image, 3 mm apart, the Core's USB-C end back; the hub on its riser, its port's end back at HUB_Y; the switch board
-    flat on the Torso's floor beside the pack's lead end (-x), the power-path board flat in front of the neck mount's
-    foot, both within the Torso's walls."""
+    image, 3 mm apart, the Core's USB-C end back; the hub on its riser, its port's end back at HUB_Y; the power-path
+    board flat on the Torso's foot across his chest, and the switch board standing on it behind the board, its lever
+    back and to his left (+x, #879), both within the Torso's box."""
     boards, ((x0, x1), (y0, y1), _) = base.cranium(), base.TORSO
     shield, core = (_box(*boards[f"{n} 1"]) for n in ("Shield", "Core"))
     assert core[0][2] == pytest.approx(base.TRAY_Z[1]) and shield[1][2] - core[0][2] == pytest.approx(21.46, abs=0.01)
@@ -85,14 +84,14 @@ def test_the_cores_lie_on_the_cranium_tray_and_the_switch_and_power_path_boards_
     assert _box(*boards["Shield 2"]) == ([-shield[1][0], *shield[0][1:]], [-shield[0][0], *shield[1][1:]])
     hub = _box(*boards["hub"])
     assert hub[1][1] == pytest.approx(base.HUB_Y) and hub[0][2] == pytest.approx(base.HUB_Z)
-    for lo, hi in (_box(*base.switch_board()["switch board"]), _box(*base.power_board()["power-path board"])):
+    switch, power = _box(*base.switch_board()["switch board"]), _box(*base.power_board()["power-path board"])
+    for lo, hi in (switch, power):
         assert (
-            lo[2] == pytest.approx(nk.MOUNT_Z[0])
-            and x0 + 2 < lo[0]
-            and hi[0] < x1 - 2
-            and y0 + 2 < lo[1] < hi[1] < y1 - 2
+            lo[2] == pytest.approx(base.FOOT_Z + base.FOOT_T) and x0 < lo[0] and hi[0] < x1 and y0 < lo[1] < hi[1] < y1
         )
-    assert _box(*base.switch_board()["switch board"])[1][0] < -base.PACK[0] / 2 - 2.5
+    assert power[1][1] < switch[0][1] and 0 < switch[0][0]
+    lever = base.switch_board()["switch board"][1] @ (-1.76, 15.16, 0.0, 1.0)  # its lever's tip, the Envelope's
+    assert lever[:2] == pytest.approx((base.SWITCH_AT[0], switch[1][1]))
     assert base.HUB_LENGTH == BOXES["hub"][1][0] - BOXES["hub"][0][0]  # its copy of the Envelope's (ADR 0011)
 
 

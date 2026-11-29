@@ -258,15 +258,15 @@ The model is the ground truth, then the Mech you build (CLAUDE.md). What we plan
   its rating with no balance spring. The MJCF hangs the bar on the crank's pin and closes it on the carrier's anchor,
   so the transmission gate reads the bar against the carrier's arm, the angle the moving case sees. Since #1039 the
   neck lies under a skin that moves (docs/adr/0030): Morty's skin above the collar rides the head, so the neck
-  tube (one aluminium tube since #1075, docs/adr/0031: the neck socket holds its foot on the Torso's floor, the
+  tube (one aluminium tube since #1075, docs/adr/0031: the neck socket holds its foot on the Torso's lid, the
   cervical carrier rides its top) runs straight up the canal to its top, between where the nape's and the throat's
   rims swing as the head nods, and the tilt lever's arm steps inboard round its horn, nearer the pan axis as the pan swings it
   across the nape; every part of the neck lies a Shell's wall and its clearance under that skin through tilt and pan
   together (model/review/test_nape.py, on the Sculpt git holds). The neck is a spine since #838: since #858 the neck
   mount's hollow post (20 mm) rises from the Torso's floor through its lid, the pan servo on it over the lid and the
   pan at its top, the yoke's disc under its top floor and the tilt servo under the head, the cheeks short from there;
-  the neck cable runs up inside the post and out over the lid into the pan's flexing span; the Torso a box pedestal 120 x 116 x 52 with its own lid sunk flush inside its walls, as the picture
-  Cansin gave (a plaque in front, a border round the lid's panel, as Bones). Since #642 it moves in
+  the neck cable runs up inside the post and out over the lid into the pan's flexing span; the Torso, a box pedestal 120 x 116 x 52 until #879 made it a ribcage of primitives on a floor plate inside
+  Morty's shirt, its base plane 24 mm lower, the boards in a storey under its lid. Since #642 it moves in
   MuJoCo (its horns named pan, tilt and jaw horn, so the sim report's neck figures, tip-over and the Core's servo
   names apply) and plays the hero: the hero's head and jaw keys through its own four-bars (hero.keys_at), the one
   motion that turns it, certified for clearance with the gestures (model/test_trajectories.py); since #663 the gimbal

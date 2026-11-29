@@ -2,11 +2,11 @@
 draws the parts from them, model/stages.py places them and the boards), what the sim report reads (sway(), leads())
 and the ranking of their reports (rank()); model/candidates.py reports their figures.
 
-Frame: the head's (model/neck.py), z up, -y forward. In each the base is the Torso (#685, GLOSSARY): a compact open box
-whose floor carries the neck mount (its post up through the lid, the pan servo on it over the lid, #858) and, behind
-it, the pack lying flat across x as low as it goes, the switch board, which switches the pack, lying on its floor beside
-the pack's lead end (switch_board(), #828), and in front of the neck mount the power-path board (power_board(), #858);
-its bottom is the foot the Mech stands on, and nothing else is in it (#858). The head carries the rest: both Cores, each
+Frame: the head's (model/neck.py), z up, -y forward. In each the base is the Torso (#685, #879, GLOSSARY): a ribcage
+of primitives inside his shirt on a floor plate, its foot, and its lid over a storey on it, which the neck socket
+stands on. In the storey lie the pack, across x in front, the power-path board (power_board(), #858) across his chest
+behind it, and behind that the switch board standing, which switches the pack, its lever back (switch_board(), #828);
+nothing else is in it (#858). The head carries the rest: both Cores, each
 plugged in under its Shield, lying flat on the cranium tray in the realistic skull's cranium, and the USB-C hub low at
 the back of the skull base, its upstream port the head's (cranium(), #858). The neck cable runs up the post to the
 head, every servo's lead to the Shields (leads(); #51's wiring rules). Nothing but the mechanism and the boards ride the
@@ -23,25 +23,64 @@ import numpy as np
 
 from model import envelopes, gimbal, neck
 
-# the Torso's outside, x, y, and z from its foot to its lid's top: the highest board is 22.76 mm above the foot;
-# a 27 mm lid underside leaves 4.24 mm for service, instead of retaining the obsolete pan-servo space.
-# Round the power-path board in front of the neck mount's foot,
-# the pack in its cradle behind it and the switch board beside the pack; its front reaches on to 62 in front of the pan
-# axis
-TORSO = ((-60.0, 60.0), (neck.AXIS[0] - 62.0, neck.AXIS[0] + 54.0), (neck.MOUNT_Z[0] - 3, neck.MOUNT_Z[0] + 27.0))
-LID_T, POST_GAP = 3.0, 1.0  # the Torso's lid, the post's room in its hole
-PACK_Y = neck.AXIS[0] + 34.0  # the pack's middle, lying across x behind the neck mount's foot; its lead out to -x
+# The Torso (#879) inside his shirt (Cansin, 2026-11-29, #893's eleventh round): a ribcage of primitives on a floor
+# plate, the foot. Its outline in plan, x >= 0 (mirrored to -x), from the front round to the back, measured on his
+# Sculpt: the convex hull of what lies a Shell's wall and its clearance (2.1 mm) and 1.5 more under his skin at every
+# height from the foot to the top rib (z -201 to -146, his arms left out past x 61; model/review/test_torso.py holds
+# every part under him)
+OUTLINE = (
+    (9.5, 22.0),
+    (24.5, 26.0),
+    (33.5, 29.0),
+    (39.5, 32.0),
+    (45.5, 36.0),
+    (53.5, 44.0),
+    (59.5, 53.0),
+    (59.5, 95.0),
+    (58.5, 98.0),
+    (55.5, 102.0),
+    (48.5, 109.0),
+    (44.5, 112.0),
+    (41.5, 114.0),
+    (33.5, 118.0),
+    (30.5, 119.0),
+    (23.5, 121.0),
+    (12.5, 124.0),
+)
+# its foot plate, then the storey under the lid (the neck's floor, which the neck socket stands on) that holds the
+# pack, the power-path board and the switch board standing (20.5 tall), then the lid: so the base plane, the
+# documents' z 0, is B, 24 mm under where the box stood (Cansin's pick 1, #879)
+FOOT_T, STOREY, LID_T = 3.0, 21.0, 3.0
+FOOT_Z = neck.MOUNT_Z[0] - LID_T - STOREY - FOOT_T
+# the ribs over the lid, each a ring round the outline: its top's z; its width on top and its height, its underside
+# 37 deg off upright, so each prints upright between the posts (inferred)
+RIBS, RIB = (-166.0, -158.0, -150.0), (3.0, 4.0)
+# the posts up from the foot to the top rib, their outer sides on the outline, clear of the boards and of the back's
+# middle (the USB-C port's, #879 pick 3); each carries the lid on a cone under it (inferred)
+POSTS = ((0.0, 24.0), (41.4, 35.7), (-41.4, 35.7), (57.5, 78.0), (-57.5, 78.0), (41.9, 111.3), (-41.9, 111.3))
+POSTS += ((-9.0, 122.0),)
+POST_R = 2.0
+# the Torso's box: x, y, and z from its foot to its top rib
+TORSO = (
+    (-max(x for x, _ in OUTLINE), max(x for x, _ in OUTLINE)),
+    (OUTLINE[0][1], OUTLINE[-1][1]),
+    (FOOT_Z, RIBS[-1]),
+)
+# the pack's middle, lying across x in front of the power-path board, its lead out to -x; its front at the ribs'
+# opening, so it goes in past them (model/printed/test_base.py)
+PACK_Y = 44.2
 PACK = (51.2, 28.36)  # the pack's footprint lying across x: model/envelopes.py battery's (model/test_base.py)
 TRAY_T = 3.0  # the carriers' plates
 MODE_HZ = 8.0  # #51's lowest mode, at least (docs/research/2026-11-02-literature-motion-control.md)
 GAP = 2.0  # between two boards in a row
 RACK_Y = gimbal.PLATE_Y[1]  # the gimbal frame plate's back edge, the test stand's back face
-# the switch board's frame on the Torso's floor: beside the pack's lead end (-x), 5 mm off its cradle; the board lies
-# flat, its lever up, reached from the open back (inferred, #828, #838)
-SWITCH_AT = (-47.0, PACK_Y)
-# the power-path board (#858: charges the pack from the head's USB-C and feeds the Shields through the switch board)
-# lying flat on the Torso's floor in front of the neck mount's foot, 2 mm off it: its middle's (x, y) (inferred)
-POWER_AT = (0.0, neck.AXIS[0] - 38.0)
+# the switch board standing on the foot behind the power-path board, its lever back toward his back 20 mm to his
+# left of the middle (#879 pick 3, where the shirt's opening comes): its lever's x, and its board's front face's y
+# (inferred, #828)
+SWITCH_AT = (20.0, 105.0)
+# the power-path board (#858: charges the pack from the USB-C port and feeds the Shields through the switch board)
+# lying flat on the foot across his chest, where it is widest, 1 mm behind the pack: its middle's (x, y) (inferred)
+POWER_AT = (0.0, 79.4)
 # the realistic skull's cranium (#858; model/skeleton): the cranium tray's plate over the eyes' drives (TRAY_Z),
 # its legs down to the gimbal frame's plate behind the bail (LEG_X, LEG_Y); on it the Cores lying flat, each under its
 # Shield, their USB-C ends back toward the hub (their middles' x, and y); the hub on the tray's riser on the plate, its
@@ -116,18 +155,18 @@ def cranium():
 
 
 def power_board():
-    """The power-path board on the Torso's floor (#858): {part name: (Envelope, 4x4)}, lying flat."""
+    """The power-path board on the Torso's foot (#858): {part name: (Envelope, 4x4)}, lying flat."""
     m = np.eye(4)
-    m[:3, 3] = (*POWER_AT, neck.MOUNT_Z[0])
+    m[:3, 3] = (*POWER_AT, FOOT_Z + FOOT_T)
     return {"power-path board": ("power", m)}
 
 
 def switch_board():
-    """The switch board on the Torso's floor (#828): {part name: (Envelope, 4x4)}, lying flat, its lever up, its long
-    side along y."""
-    (parts, _, back, _), m = ROW[2], np.eye(4)
-    m[:3, :3] = np.array(((1, 0, 0), (0, 0, 1), (0, -1, 0))).T
-    m[:3, 3] = (*SWITCH_AT, neck.MOUNT_Z[0] - back)
+    """The switch board on the Torso's foot (#828): {part name: (Envelope, 4x4)}, standing, its lever back, its long
+    side across x."""
+    (parts, (x0, _), _, _), m = ROW[2], np.eye(4)
+    m[:3, :3] = np.array(((0, 0, 1), (0, 1, 0), (-1, 0, 0))).T  # its x up, its lever's side back, its z to -x
+    m[:3, 3] = (SWITCH_AT[0], SWITCH_AT[1], FOOT_Z + FOOT_T - x0)
     return {name: (mesh, m) for name, mesh in parts}
 
 

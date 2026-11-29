@@ -51,12 +51,15 @@ STYLED = {
     **{stem: PARTS[stem] for stem in ("yaw yoke", "tie-bar", "bail", "push-rod", "pitch bar")},
     **{stem: PARTS[stem] for stem in ("lid bar", "lid link", "gimbal frame")},
     **{stem: PARTS[stem] for stem in ("jaw", "jaw bar")},
-    **{stem: PARTS[stem] for stem in ("torso", "torso lid", "test stand")},
+    "test stand": PARTS["test stand"],
 }
 # the Skeleton's parts drawn mechanical alone, with why
 UNSTYLED = {
     "eyeball core": "the eyeball's ball under its cap: none",
     "cranium tray": "hidden in the realistic skull's cranium: none (#858)",
+    **dict.fromkeys(
+        ("torso", "torso lid"), "a ribcage of primitives on its foot, in both: #875 the realistic ribs (#879)"
+    ),
     **dict.fromkeys(
         (
             "cervical carrier",

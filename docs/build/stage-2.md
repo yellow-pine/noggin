@@ -37,14 +37,14 @@ The ranges are the model's, in servo degrees, where every part sweeps clear; the
 
 ## Assembly, as the model places it
 
-1. **Torso**: ~~the box pedestal the Mech stands on~~ *a T1–T4 ribcage of primitives on a floor plate, the Mech
-   standing on the plate (#879)*, the pack lying low in it, the switch board lying flat beside the
-   pack's lead end, its lever reached through a hole in the lid, the power-path board lying flat in front, and the
-   **neck socket** bolted to its floor: four countersunk screws up through the floor, a nut on each over the socket's
-   flange. The **neck tube** stands in the socket, a pivot screw across both, and rises through the **torso lid**'s
-   slot; the neck cable runs up its bore from the socket's open side. The lid drops onto its ledge inside the walls,
-   flush with their top. The **cervical carrier** slides onto the tube's top, down to its hole, and takes the second
-   screw across.
+1. **Torso**: a ribcage of primitives on a floor plate inside Morty's shirt, the Mech standing on the plate
+   (#879): posts up from the plate, ribs round them over the **torso lid**, and in the storey under the lid the pack
+   lying across the front, the power-path board flat behind it and the switch board standing behind that, its lever
+   back toward his back. The **neck socket** bolts to the lid: four countersunk screws up through it, a nut on each
+   over the socket's flange; the neck cable runs down through the lid's hole beside it. The lid, with the socket,
+   drops in past the ribs onto a cone on each post. The **neck tube** stands in the socket, a pivot screw across
+   both; the neck cable runs up its bore from the socket's open side. The **cervical carrier** slides onto the tube's
+   top, down to its hole, and takes the second screw across.
 2. **Nod plate** turning on the carrier's C0 trunnions. The standard tilt servo's case stands upright in its low rear
    cradle, behind the wire corridor; the supplied horn and printed adapter react through a reduction four-bar to the
    carrier: a short crank on the horn and a longer arm on the carrier, so the head turns about half the servo's turn,

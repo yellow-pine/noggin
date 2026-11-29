@@ -102,10 +102,11 @@ def rocker_loop(joint, o2, a0, o4, b0, axis, coupler, rockers):
 
 
 def base_sub():
-    """base: the Mech's Torso (#685, model/base.py) with the pack lying across x on its floor, its lead out to
-    -x, the switch board lying beside the lead's end (#828) and the power-path board in front of the neck (#858), the
-    same in every head variant."""
-    pack = align((candidates.PACK[0] / 2, candidates.PACK_Y, neck.MOUNT_Z[0] - g.BATTERY_STEP["floor_z"]), g.Y)
+    """base: the Mech's Torso (#685, #879, model/base.py), its lid, and on its foot the pack lying across x, its lead
+    out to -x, the power-path board behind it (#858) and the switch board standing behind that (#828), the same in
+    every head variant."""
+    floor = candidates.FOOT_Z + candidates.FOOT_T
+    pack = align((candidates.PACK[0] / 2, candidates.PACK_Y, floor - g.BATTERY_STEP["floor_z"]), g.Y)
     parts = {
         "torso:1": part(stl("torso"), None, printed("torso")),
         "torso lid:1": part(stl("torso lid"), None, printed("torso lid")),

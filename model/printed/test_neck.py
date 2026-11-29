@@ -52,10 +52,10 @@ def test_each_head_carrier_is_one_valid_solid(stem):
 
 
 @pytest.mark.model
-def test_the_neck_stands_in_the_torso_clear_of_the_pack_and_lid_and_bolts_to_the_floor():
-    """#1075, #1062: the neck socket, its tube and the carrier overlap nothing of the base and pass the lid's slot;
-    the tube fits each printed bore without overlap; each of the socket's four M3 has its hole through the flange and
-    the Torso's floor, its head's countersink under the floor and a flat on the flange for its nut."""
+def test_the_neck_stands_on_the_torsos_lid_clear_of_the_base_and_bolts_to_it():
+    """#1075, #1062, #879: the neck socket, its tube and the carrier overlap nothing of the base; the tube fits each
+    printed bore without overlap; each of the socket's four M3 has its hole through the flange and the Torso's lid, the
+    neck's floor, its head's countersink under the lid and a flat on the flange for its nut."""
     from model.printed import base
 
     neck_parts, parts = stages.neck_sub().parts, stages.base_sub().parts
@@ -64,16 +64,17 @@ def test_the_neck_stands_in_the_torso_clear_of_the_pack_and_lid_and_bolts_to_the
     overlaps = _overlaps(shapes, [*itertools.product(fixed, parts), *itertools.combinations(fixed, 2)])
     assert overlaps == [], "\n".join(overlaps)
     socket, tube = fixed["neck socket:1"], fixed["neck tube:1"]
-    lid, torso = base.lid(mechanical=True).val(), base.torso(mechanical=True).val()
+    lid = base.lid(mechanical=True).val()
     assert max(part.intersect(lid).Volume() for part in fixed.values()) < 0.01
     assert tube.distance(socket) == pytest.approx(neck.FIT, abs=0.01)
     assert tube.distance(fixed["cervical carrier:1"]) == pytest.approx(neck.FIT, abs=0.01)
-    floor, under, t = nk.MOUNT_Z[0], base.nb.TORSO[2][0], nk.SOCKET_FLANGE[2]
+    floor, t = nk.MOUNT_Z[0], nk.SOCKET_FLANGE[2]
+    under = floor - base.nb.LID_T
     for x, y in nk.SOCKET_SCREWS:
-        assert not socket.isInside(cq.Vector(x, y, floor + t / 2)) and not torso.isInside(cq.Vector(x, y, floor - 1))
+        assert not socket.isInside(cq.Vector(x, y, floor + t / 2)) and not lid.isInside(cq.Vector(x, y, floor - 1))
         for dx, dy in ((2.6, 0), (-2.6, 0), (0, 2.6), (0, -2.6)):
-            assert not torso.isInside(cq.Vector(x + dx, y + dy, under + 0.3))  # the head's countersink
-            assert torso.isInside(cq.Vector(x + dx, y + dy, floor - 0.3))
+            assert not lid.isInside(cq.Vector(x + dx, y + dy, under + 0.3))  # the head's countersink
+            assert lid.isInside(cq.Vector(x + dx, y + dy, floor - 0.3))
             assert socket.isInside(cq.Vector(x + dx, y + dy, floor + t - 0.2))  # the nut's seat
             assert not socket.isInside(cq.Vector(x + 1.2 * dx, y + 1.2 * dy, floor + t + 0.5))
 
@@ -321,7 +322,7 @@ def test_the_neck_socket_and_its_fixing_to_the_torso_hold_each_head_servo_at_sta
     and its foot the other, 6 M / D L^2 on the bore, which the tower's sides hold as hoop tension. The tower under the
     tube's foot, open to L for the leads, on its actual sections. The fixing: the flange rocks on its edge, fore and
     aft or across, each M3 pulling by its lever from that edge; that pull on the nut's seat on the flange, on the
-    flange's sections beside the tower, on the floor under the head's countersink (bearing on the cone, and the ring
+    flange's sections beside the tower, on the lid under the head's countersink (bearing on the cone, and the ring
     of floor that would shear out round it), and on the screw itself (A2-70's proof stress on its stress area)."""
     from model.printed import base
 
@@ -346,7 +347,7 @@ def test_the_neck_socket_and_its_fixing_to_the_torso_hold_each_head_servo_at_sta
     pull = max(pulls)
     seat = math.pi / 4 * (nk.M3["nut_flats"] ** 2 - 3.4**2)
     cone = math.pi * (base.SINK[0] ** 2 - base.SINK[1] ** 2)
-    ring = 2 * math.pi * base.SINK[0] * (floor - base.nb.TORSO[2][0] - base.SINK[2])
+    ring = 2 * math.pi * base.SINK[0] * (base.nb.LID_T - base.SINK[2])
     assert strength / (pull / min(seat, cone)) >= beams.MIN_SF
     assert strength / math.sqrt(3) / (pull / ring) >= beams.MIN_SF
     assert nk.M3["proof_mpa"] * nk.M3["stress_mm2"] / pull >= beams.MIN_SF
@@ -361,8 +362,8 @@ def test_the_neck_socket_and_its_fixing_to_the_torso_hold_each_head_servo_at_sta
 
 
 @pytest.mark.model
-def test_the_leads_have_an_open_way_from_the_torsos_floor_up_the_tubes_bore():
-    """#1075: the four leads' bundle, packed square, passes from the Torso's floor in through the socket's L side, up
+def test_the_leads_have_an_open_way_from_the_torsos_lid_up_the_tubes_bore():
+    """#1075: the four leads' bundle, packed square, passes from the Torso's lid in through the socket's L side, up
     under the tube's foot and through the tube and the carrier, out of its top, touching none of them."""
     r, floor = nk.LEAD_OD * (1 + math.sqrt(2)) / 2, nk.MOUNT_Z[0]
     parts = stages.neck_sub().parts

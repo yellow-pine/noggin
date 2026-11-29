@@ -1,8 +1,9 @@
-"""The Mech's Torso (#685), the cranium tray that carries the Cores in the head (#858), and Stage 1's test stand
+"""The Mech's Torso (#685, #879), the cranium tray that carries the Cores in the head (#858), and Stage 1's test stand
 (#720) as CadQuery parts, every size from model/base.py, each drawn where it sits at rest in the head's frame
 (model/neck.py)."""
 
 import itertools
+import math
 
 import cadquery as cq
 import numpy as np
@@ -15,16 +16,14 @@ from model.envelopes import box
 from model.printed import bone
 from model.printed.gimbal import cyl, frame
 
-WALL, RIM = 2.0, 6.0  # the Torso's and the pack cradle's walls; the cradle's height, 0.5 mm clear round the pack
+WALL, RIM = 2.0, 6.0  # the pack cradle's walls and height, 0.5 mm clear round the pack; the test stand's walls
 ROUND = 12.0  # as Bones (#704): the test stand's upright edges round by a third of it
-CORNER = 4.0  # as Bones: the Torso's upright corners round
-# the pedestal's look as Bones (#838): the plaque sunk 1 mm in its front, (x, z), and the lid's panel inside a border
-# 1 mm down, BORDER in from its edge
-PLAQUE, BORDER = ((-16.0, 16.0), (-168.0, -158.0)), 9.0
-# an M3 countersunk head's seat (ISO 10642's 90 deg): its radius under the floor, the hole's, and its depth, a hair
-# steeper than the head so the Torso prints on its floor with no overhang past 45 deg
+# an M3 countersunk head's seat (ISO 10642's 90 deg): its radius under the lid, the hole's, and its depth, a hair
+# steeper than the head so the lid prints on its underside with no overhang past 45 deg
 SINK = (3.4, 1.7, 1.8)
-LEDGE, FIT = 3.0, 0.3  # the ledge inside the walls the lid lies on, flush with their top; its room inside them
+# the cone under the lid on each post: its radius at the lid, and its height (41 deg off upright, so it prints
+# upright, its facets too); the lid's room inside the posts and ribs
+CORBEL, FIT = (6.0, 7.0), 0.3
 
 
 def _box(x, y, z, r=0.0, edges="|Z"):
@@ -33,62 +32,46 @@ def _box(x, y, z, r=0.0, edges="|Z"):
     return out.edges(edges).fillet(r) if r else out
 
 
-@bone.carved
+def _outline(z, h, inset=0.0, taper=0.0):
+    """The Torso's outline (nb.OUTLINE mirrored), `inset` in, extruded from z up h, its sides `taper` deg inward."""
+    half = list(nb.OUTLINE)
+    wire = cq.Workplane("XY", origin=(0, 0, z)).polyline(half + [(-x, y) for x, y in reversed(half)]).close()
+    return (wire.offset2D(-inset, "intersection") if inset else wire).extrude(h, taper=taper)
+
+
 def torso(mechanical=False):
-    """The Torso (printed upright), the realistic skull's box pedestal (#838): its floor (the foot; the neck socket stands
-    on it), its walls round it, a ledge inside their top for its lid (the pack in and out under it); the pack's cradle
-    on the floor behind the neck socket. As Bones (#708), carved
-    from it (#809): its upright corners round and a plaque sunk in its front, as the picture Cansin gave."""
-    (x0, x1), (y0, y1), (z0, z1) = nb.TORSO
-    floor, top = nk.MOUNT_Z[0], z1 - nb.LID_T
-    out = _box((x0, x1), (y0, y1), (z0, z1), 0.0 if mechanical else CORNER)
-    out = out.cut(_box((x0 + WALL, x1 - WALL), (y0 + WALL, y1 - WALL), (floor, z1 + 1)))
-    out = out.union(_ledge(top))
-    if not mechanical:
-        (px0, px1), (pz0, pz1) = PLAQUE  # sunk 1 mm, its top at 45 deg so it prints upright
-        sunk = [(y0 - 1, pz0), (y0 + 1, pz0), (y0 + 1, pz1 - 2), (y0 - 1, pz1)]
-        out = out.cut(cq.Workplane("YZ", origin=(px0, 0, 0)).polyline(sunk).close().extrude(px1 - px0))
-    w, d = nb.PACK[0] / 2 + 0.5, nb.PACK[1] / 2 + 0.5
-    ring = _box((-w - WALL, w + WALL), (nb.PACK_Y - d - WALL, nb.PACK_Y + d + WALL), (floor, floor + RIM))
-    out = out.union(ring.cut(box((-w, w), (nb.PACK_Y - d, nb.PACK_Y + d), (floor, floor + RIM))))
-    for x, y in nk.SOCKET_SCREWS:  # #1062: each M3 up through the floor, its head countersunk, to a nut on the socket
-        out = out.cut(cyl("z", (x, y, 0), 1.7, (z0, floor)))
-        out = out.cut(cq.Workplane().add(cq.Solid.makeCone(*SINK, cq.Vector(x, y, z0))))
-    return out
+    """The Torso (printed upright on its foot, #879), a ribcage of primitives drawn one way, in every Skeleton, as the
+    tray: its foot plate on the outline; a post up from it at each of nb.POSTS to the top rib, its outer side on the
+    outline; the ribs, rings round the outline, each its outer face upright and its underside sloped, so it spans from
+    post to post; under the lid a cone on each post, which the lid lies on; and on the foot the pack's cradle, open
+    behind for the power-path board."""
+    del mechanical
+    z0, floor, (w, h) = nb.FOOT_Z, nb.FOOT_Z + nb.FOOT_T, nb.RIB
+    out = _outline(z0, nb.FOOT_T)
+    for top in nb.RIBS:
+        out = out.union(_outline(top - h, h).cut(_outline(top - h, h, taper=math.degrees(math.atan(w / h)))))
+    under, (r, rise) = nk.MOUNT_Z[0] - nb.LID_T, CORBEL
+    cones = cq.Workplane()
+    for x, y in nb.POSTS:
+        out = out.union(cyl("z", (x, y, 0), nb.POST_R, (floor, nb.RIBS[-1])))
+        cones = cones.add(cq.Solid.makeCone(0.0, r, rise, cq.Vector(x, y, under - rise)))
+    out = out.union(cones.combine().intersect(_outline(under - rise, rise)))
+    px, py = nb.PACK[0] / 2 + 0.5, nb.PACK[1] / 2 + 0.5
+    ring = box((-px - WALL, px + WALL), (nb.PACK_Y - py - WALL, nb.PACK_Y + py), (floor, floor + RIM))
+    return out.union(ring.cut(box((-px, px), (nb.PACK_Y - py, nb.PACK_Y + py), (floor, floor + RIM))))
 
 
-def _ledge(top):
-    """A ledge round inside the walls' top, LEDGE wide, its underside 45 deg (it prints upright): the lid lies on it."""
-    (x0, x1), (y0, y1), _ = nb.TORSO
-    xi, yi = (x0 + WALL, x1 - WALL), (y0 + WALL, y1 - WALL)
-    (cx, cy), (w, d) = ((sum(xi) / 2, sum(yi) / 2)), (xi[1] - xi[0], yi[1] - yi[0])
-    under = (
-        cq.Workplane("XY", origin=(cx, cy, top - LEDGE))
-        .rect(w, d)
-        .workplane(offset=LEDGE)
-        .rect(w - 2 * LEDGE, d - 2 * LEDGE)
-        .loft()
-    )
-    return box(xi, yi, (top - LEDGE, top)).cut(under)
-
-
-@bone.carved
 def lid(mechanical=False):
-    """The Torso's lid (printed flat), inside the walls' top on their ledge, so it lifts out but never slides: the neck
-    socket's tower and its tube up through a hole in its middle, slotted to the back so it slides on over the walls and
-    drops in, and a hole over the switch board's lever. As Bones, carved from it: a border 1 mm down round its panel,
-    as the picture."""
-    (x0, x1), (y0, y1), (_, z1) = nb.TORSO
-    y_axis, hole = nk.AXIS[0], nk.POST_R + nb.POST_GAP
-    a = WALL + FIT
-    out = box((x0 + a, x1 - a), (y0 + a, y1 - a), (z1 - nb.LID_T, z1))
-    out = out.cut(cyl("z", (0, y_axis, 0), hole, (z1 - nb.LID_T - 1, z1 + 1)))
-    out = out.cut(box((-hole, hole), (y_axis, y1 + 1), (z1 - nb.LID_T - 1, z1 + 1)))
-    out = out.cut(cyl("z", (*nb.SWITCH_AT, 0), 6.0, (z1 - nb.LID_T - 1, z1 + 1)))  # a finger down to the switch's lever
-    if not mechanical:
-        inner = box((x0 + BORDER, x1 - BORDER), (y0 + BORDER, y1 - BORDER), (z1 - 1, z1 + 1))
-        out = out.cut(box((x0 + 3, x1 - 3), (y0 + 3, y1 - 3), (z1 - 1, z1 + 1)).cut(inner))
-    return out
+    """The Torso's lid (printed flat), the neck's floor (#879): it lies on the posts' cones, inside the posts and the
+    ribs, which it passes on its way in; the neck socket stands on it under four M3 up through it, each head
+    countersunk (#1062); and a hole beside the socket's L side for the leads down to the storey. Drawn one way."""
+    del mechanical
+    under, (xs, _, _), (_, fy, _) = nk.MOUNT_Z[0] - nb.LID_T, nk.SOCKET_FLANGE, nk.TUBE_FOOT
+    out = _outline(under, nb.LID_T, max(nb.RIB[0], 2 * nb.POST_R) + FIT)
+    for x, y in nk.SOCKET_SCREWS:
+        out = out.cut(cyl("z", (x, y, 0), 1.7, (under, nk.MOUNT_Z[0])))
+        out = out.cut(cq.Workplane().add(cq.Solid.makeCone(*SINK, cq.Vector(x, y, under))))
+    return out.cut(cyl("z", (xs[1] + 4.0, fy, 0), 4.0, (under, nk.MOUNT_Z[0])))  # the leads' way down
 
 
 def tray(mechanical=False):
