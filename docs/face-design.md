@@ -48,7 +48,9 @@ base, the wall grown inward, open underneath (docs/adr/0027, 0028). Seven Shells
 and behind his hairline, in two pieces on a level seam 10 mm above his eyes' centres, a crown that lifts straight up
 and a back that slides straight back; the face, with his nose and ears; each brow, its ridge over the eye, in the hair's filament,
 laid on the face, which runs on under it, and glued there;
-the chin, under the mouth line, which opens with the jaw; and the shirt, under the collar, the whole fixed body. The face is open inside each eye's own outline, where the
+the chin, under the mouth line, which opens with the jaw; and the shirt, under the collar, the whole fixed body, in a
+front and a back half on a seam over each shoulder and down each arm's side, the back open low on his back at the
+switch, the USB-C port and the charge light (#879). The face is open inside each eye's own outline, where the
 eyeball is the eye white; an open lid's edge shows at the rim. Round each opening its wall is thinned from inside,
 to 0.4 mm or more on the outline, so it reaches the outline over the lids, which keep 0.5 mm from it (docs/adr/0028). Every seam is a 0.8 mm gap, and the shirt and the
 face give way where the head and the jaw move against them (docs/adr/0029). *Upcoming (#850): the rest of their
@@ -82,8 +84,11 @@ What the model has of them today (model/skin.py, model/printed/skin.py):
   bring the cap with it; both lift straight up and part by hand. The chin has one Seat, flush in the front of the
   mandible on the midline, and comes off forward; its three balls locate it whole. The mandible itself is held on
   the jaw's carrier by two plain magnet pairs, face to face, 6 mm either side of that Seat (model/neck.py
-  `JAW_HOLD`): no balls, since the bone's grooves locate it on the carrier. *Upcoming (#850): the shirt's Seats
-  on the Torso (#879).*
+  `JAW_HOLD`): no balls, since the bone's grooves locate it on the carrier. Each half of the shirt has three on
+  the Torso's ribcage (#879), flush on its outline, each on a pad as deep as a rib, pointed underneath so the Torso
+  still prints upright: the front's facing forward, one on the sternum and two low on the foot, so it comes off
+  forward; the back's facing back, all three high, clear of the openings low on his back, so it comes off
+  backward.
 - A brow has no Seat (`skin.GLUED`): it is 8 mm across and a Seat 14. It is 0.6 mm thick and is laid on the face,
   in a bed 1 mm deep in the outside of the face's wall, its own outline its key with 0.2 mm of play a side, and
   glued there. The face runs on under it, 0.6 mm thick, its inside where the wall's always is. It comes off with

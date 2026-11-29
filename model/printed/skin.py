@@ -6,6 +6,7 @@ mirror)."""
 import math
 
 import cadquery as cq
+import numpy as np
 
 from model import fits
 from model import geometry as g
@@ -35,9 +36,25 @@ def _pocket(z0):
     return cyl("z", (0, 0, 0), sk.MAGNET[0] / 2 + sk.FIT, (z0, z0 + sk.MAGNET[1]))
 
 
+def _pad(seat):
+    """A Seat's pad, its disc skin.PAD_R round and seat.pad deep, drawn so the carrier prints upright (z up, as the
+    Torso does, #879, the one carrier a pad is drawn on here: a Seat in bone is model/skeleton's): under the disc a
+    point 45 deg each side, so nothing of it faces further down than that. A Seat facing up or down needs none."""
+    down = np.array(sk.frame(seat))[:3, :3].T @ (0.0, 0.0, -1.0)  # in the Seat's frame
+    r, (dx, dy) = sk.PAD_R, down[:2]
+    if math.hypot(dx, dy) < 1e-6:
+        return cyl("z", (0, 0, 0), r, (-seat.pad, 0.0))
+    a = math.atan2(dy, dx)
+    at = [(r * math.cos(a + k), r * math.sin(a + k)) for k in (math.pi / 4, math.pi, -math.pi / 4)]
+    tip = (r * math.sqrt(2) * math.cos(a), r * math.sqrt(2) * math.sin(a))
+    sketch = cq.Workplane("XY", origin=(0, 0, -seat.pad)).moveTo(*at[0]).threePointArc(at[1], at[2])
+    return sketch.lineTo(*tip).close().extrude(seat.pad)
+
+
 def carrier(seat):
-    """(what the Seat adds to its carrier, what it cuts): its pad, and the magnet's flush pocket and the grooves."""
-    pad = cyl("z", (0, 0, 0), sk.PAD_R, (-seat.pad, 0.0)) if seat.pad else None
+    """(what the Seat adds to its carrier, what it cuts): its pad (_pad), and the magnet's flush pocket and the
+    grooves."""
+    pad = _pad(seat) if seat.pad else None
     cut = _pocket(-sk.MAGNET[1]).union(cyl("z", (0, 0, 0), sk.MAGNET[0] / 2 + sk.FIT, (0.0, 1.0)))
     for deg in (0, 120, 240):
         cut = cut.union(_groove(deg))

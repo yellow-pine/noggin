@@ -9,9 +9,10 @@ import cadquery as cq
 import numpy as np
 import pytest
 
-from model import base, stages
+from model import base, printed, stages
 from model import geometry as g
 from model import neck as nk
+from model import skin as sk
 from model.printed import base as printed_base
 from model.printed import bone
 from model.printed.test_gimbal import _overlaps
@@ -87,3 +88,20 @@ def test_the_torso_is_a_ribcage_on_its_foot_and_prints_upright_its_lid_flat():
     assert not torso.isInside(cq.Vector(30.0, base.OUTLINE[0][1] + 6.0, base.FOOT_Z + 10.0))  # the storey, open
     assert lid.BoundingBox().zmin == pytest.approx(under) and lid.distance(torso) == pytest.approx(0.0, abs=1e-6)
     assert bone.overhang_deg(torso) <= 45 and bone.overhang_deg(lid) <= 45
+
+
+def test_the_torso_still_prints_upright_with_the_shirts_seats_on_it():
+    """#879: each of the shirt's Seats on the Torso (model/skin.py) stands on its pad, a point under its disc, so the
+    Torso as printed overhangs nowhere past 45 deg; the magnet's pocket and its grooves aside, as a bore is (each bridges
+    under 5 mm)."""
+    seats = [s for s in sk.SEATS if s.carrier == "torso"]
+    assert len(seats) == 6
+
+    def off_a_seat(centre):
+        for seat in seats:
+            local = np.linalg.inv(np.array(sk.frame(seat))) @ (*centre, 1.0)
+            if np.hypot(*local[:2]) < sk.RING + sk.GROOVE + 0.5 and -sk.MAGNET[1] - 0.5 < local[2] < 1.5:
+                return False
+        return True
+
+    assert bone.overhang_deg(printed.PARTS["torso"]().val(), keep=off_a_seat) <= 45

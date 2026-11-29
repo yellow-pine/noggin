@@ -59,6 +59,7 @@ def test_the_bones_ride_their_regions():
 
 SHELLS = [f"{k} {n}:1" for k, names in g.SHELLS.items() for n in names]  # every Shell cut from a Sculpt
 CAPS = ["L eyeball cap:1", "R eyeball cap:1"]  # the eye whites, the mechanism's own
+SHIRT = ["morty shirt front:1", "morty shirt back:1"]  # his shirt's halves, on the fixed body
 
 
 def test_the_review_wears_mortys_skin_whatever_the_documents_wear():
@@ -66,12 +67,12 @@ def test_the_review_wears_mortys_skin_whatever_the_documents_wear():
     document has every Shell cut from the Sculpt beside what the document has, and its Skin layer is those Shells and
     the eyeball caps, the eye whites."""
     worn = review.worn()
-    assert len(SHELLS) == 7 and set(worn.parts) == set(STAGE.parts) | set(SHELLS)
+    assert len(SHELLS) == 8 and set(worn.parts) == set(STAGE.parts) | set(SHELLS)
     assert {n for n, p in worn.parts.items() if review.layer(p.file) == "Skin"} == {*SHELLS, *CAPS}
     region = review.regions()
     head = ("hair crown", "hair back", "face", "L brow", "R brow", "chin")
     assert {region[f"morty {n}:1"] for n in head} == {"Skull"}
-    assert region["morty shirt:1"] == "Pedestal"
+    assert {region[f"morty shirt {half}:1"] for half in ("front", "back")} == {"Pedestal"}
 
 
 def test_each_shell_moves_with_what_carries_its_motion_region_and_the_shirt_with_nothing():
@@ -86,7 +87,8 @@ def test_each_shell_moves_with_what_carries_its_motion_region_and_the_shirt_with
     for horn, h in worn.horns.items():
         for deg in h.limits:
             mats = stages.pose(worn, horn, deg).parts
-            np.testing.assert_allclose(mats["morty shirt:1"], rest["morty shirt:1"])
+            for half in SHIRT:
+                np.testing.assert_allclose(mats[half], rest[half])
             for shell, carrier in (
                 *((n, "gimbal frame") for n in ("hair crown", "hair back", "face", "L brow", "R brow")),
                 ("chin", "jaw"),
@@ -367,7 +369,7 @@ def test_each_layer_has_its_regions_at_its_alpha_and_helpers_are_hidden(blend):
 
 
 def test_the_skin_layer_is_mortys_shells_and_the_caps_in_the_skins_colours_each_with_what_carries_it(blend):
-    """#850: the seven Shells cut from the Sculpt and the eyeball caps, seen when the file opens, each in its Colour
+    """#850: the eight Shells cut from the Sculpt and the eyeball caps, seen when the file opens, each in its Colour
     group's filament (the Default Skin palette: the brows in the hair's) at the Skin's alpha; through the loop the
     hair, the face, the brows and the chin stay on what carries them and the shirt never moves."""
     layer = blend["skin_layer"]
@@ -378,9 +380,10 @@ def test_the_skin_layer_is_mortys_shells_and_the_caps_in_the_skins_colours_each_
         linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb]
         assert shell["colour"] == pytest.approx([*linear, review.ALPHA["Skin"]], abs=1e-4), part
         assert shell["material"] == [pytest.approx(shell["colour"])] and shell["visible"], part
-    assert {s["region"] for n, s in layer.items() if n != "morty shirt:1"} == {"Skin Skull"}
-    assert layer["morty shirt:1"]["region"] == "Skin Pedestal" and layer["morty shirt:1"]["travel"] < 1e-6
-    for part in set(SHELLS) - {"morty shirt:1"}:
+    assert {s["region"] for n, s in layer.items() if n not in SHIRT} == {"Skin Skull"}
+    for half in SHIRT:
+        assert layer[half]["region"] == "Skin Pedestal" and layer[half]["travel"] < 1e-6
+    for part in set(SHELLS) - set(SHIRT):
         assert layer[part]["travel"] > 1.0 and layer[part]["carrier_error"] < 1e-3, part
 
 
