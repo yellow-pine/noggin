@@ -58,7 +58,6 @@ REGIONS = {
     "neck": "Mechanism",
 }  # else Pedestal
 FPS, FRAMES = 24, 240  # the loop: 10 s, frame 1 its rest pose
-STEP = 2  # a pose keyed every STEP frames
 BED, GAP, PLATE_GAP = g.BED, 6.0, 60.0  # the plates' side, the room round each piece, between plates, mm
 BESIDE = 300.0  # before: main's bones this far along -x of the branch's, mm
 MORTY_EYES = morty.EYES  # the Sculpt's eye centres, and placed(): model/morty's, which cuts his Skin by them too
@@ -137,13 +136,13 @@ def keys(stage):
 
 
 def motion(stage, curves):
-    """[(frame, {part: 4x4})] every STEP frames, on FRAMES and on each curve's keys (else no part reached a horn's ends:
-    the lids stopped 12 deg short of shut, #1130): each horn at its curve's angle (linear between keys), each part
-    where the horn that moves it puts it (the last such horn off rest: the yaw and the pitch both move each core and
-    cap, and keys() never takes them off rest together)."""
+    """[(frame, {part: 4x4})] on every frame, so Blender interpolates nothing (#1130: keyed every other frame, its
+    ease in and out stopped and started each part every two frames, and no part reached a horn's ends): each horn at
+    its curve's angle (linear between keys), each part where the horn that moves it puts it (the last such horn off
+    rest: the yaw and the pitch both move each core and cap, and keys() never takes them off rest together)."""
     rest = {n: p.matrix for n, p in stage.parts.items()}
     out = []
-    for frame in sorted({*range(1, FRAMES, STEP), FRAMES, *(f for pts in curves.values() for f, _ in pts)}):
+    for frame in range(1, FRAMES + 1):
         mats = dict(rest)
         for horn, pts in curves.items():
             deg = float(np.interp(frame, *zip(*pts, strict=True)))
