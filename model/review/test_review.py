@@ -515,7 +515,8 @@ def test_each_lid_drive_moves_as_one_linkage_on_every_frame(blend):
                 off = np.degrees(np.arccos(np.clip((np.trace(want[:3, :3].T @ moved[n][:3, :3]) - 1) / 2, -1, 1)))
                 at = [*rest[n][:3, 3], 1]  # the part's own origin
                 gap = np.linalg.norm((moved[n] @ at - want @ at)[:3])
-                if off > 1.0 or gap > 0.5:
+                # 1 mm: between keys a part's place is interpolated on the chord of its arc (0.53 mm at most, 27 deg)
+                if off > 1.0 or gap > 1.0:
                     bad.append(f"frame {i + 1}: {n} {off:.2f} deg, {gap:.2f} mm off its horn's {deg:.1f} deg")
         if not (min(turns), max(turns)) == pytest.approx((lo, hi), abs=0.5):
             bad.append(f"{s} lid horn turns {min(turns):.1f} to {max(turns):.1f} deg, not {lo} to {hi}")
