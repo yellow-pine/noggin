@@ -30,9 +30,15 @@ MOUTH = [
     *talk(4.8, (-20, -30, -25, -35, -17, -28, -22, -15, -19, -14)),
     (8.0, 0.0),
 ]
+# The nod while it listens, from 3.3 s: [(seconds from its start, head degrees, + down)], its times stretched by NOD so
+# the head's centre of mass swings gently enough over the foot: half again as slow (Cansin, 2026-11-29, #893's
+# fourteenth round), with the ballast, for the sim's tip-over margin while moving of 20 mm (model/test_report.py);
+# 1.55 for 20.7 mm on the Mac, so a sim on another machine keeps 20 (1.52 reads 20.1). 1 is #642's own pace
+NOD = 1.55
+_NOD = [(0.0, 0.0), (0.4, 15.0), (0.7, 4.0), (1.0, 12.0), (1.45, 0.0)]
 HEAD = {  # servo: [(seconds, head degrees: the pan or tilt pivot's own, from rest)]
     "rotate": [(0.0, 0.0), *glance(1.5, 24.0, 2.75), *glance(5.6, -20.0, 7.2), (8.0, 0.0)],
-    "tilt": [(0.0, 0.0), (3.3, 0.0), (3.7, 15.0), (4.0, 4.0), (4.3, 12.0), (4.75, 0.0), (8.0, 0.0)],  # + nods down
+    "tilt": [(0.0, 0.0), *((3.3 + NOD * t, d) for t, d in _NOD), (8.0, 0.0)],
 }
 
 

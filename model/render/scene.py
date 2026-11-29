@@ -21,6 +21,7 @@ GREYS = {
     "hub": "#3A3D42",
     "power": "#55595E",
     "capacitor": "#7E8287",
+    "ballast": "#55595E",
     "standard servo": "#7E8287",
     "standard horn": "#D4D6D9",
     "pan bearing": "#9A9EA3",

@@ -63,6 +63,7 @@ SEATS = {
     "power": g.Z,
     "hub": g.Z,
     "capacitor": g.Z,
+    "ballast": g.Z,
     "torso lid": g.Z,
 } | skin.DIRECTIONS  # a Shell off its Seats; the lid up
 # each eye liner off its yaw bearing's post, back along the bearing's own way: forward and to its eye's outside (#967)

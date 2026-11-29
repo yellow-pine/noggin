@@ -44,7 +44,7 @@ def torso(mechanical=False):
     tray: its foot plate on the outline; a post up from it at each of nb.POSTS to the top rib, its outer side on the
     outline; the ribs, rings round the outline, each its outer face upright and its underside sloped, so it spans from
     post to post; under the lid a cone on each post, which the lid lies on; and on the foot the pack's cradle, open
-    behind for the power-path board."""
+    behind for the power-path board, and the ballast's pocket, open on top under the lid."""
     del mechanical
     z0, floor, (w, h) = nb.FOOT_Z, nb.FOOT_Z + nb.FOOT_T, nb.RIB
     out = _outline(z0, nb.FOOT_T)
@@ -58,7 +58,9 @@ def torso(mechanical=False):
     out = out.union(cones.combine().intersect(_outline(under - rise, rise)))
     px, py = nb.PACK[0] / 2 + 0.5, nb.PACK[1] / 2 + 0.5
     ring = box((-px - WALL, px + WALL), (nb.PACK_Y - py - WALL, nb.PACK_Y + py), (floor, floor + RIM))
-    return out.union(ring.cut(box((-px, px), (nb.PACK_Y - py, nb.PACK_Y + py), (floor, floor + RIM))))
+    out = out.union(ring.cut(box((-px, px), (nb.PACK_Y - py, nb.PACK_Y + py), (floor, floor + RIM))))
+    (x0, x1), (y0, y1), (_, top), w = *nb.BALLAST, nb.BALLAST_WALL  # the ballast's pocket, open on top
+    return out.union(box((x0, x1), (y0, y1), (floor, top)).cut(box((x0 + w, x1 - w), (y0 + w, y1 - w), (floor, top))))
 
 
 def lid(mechanical=False):

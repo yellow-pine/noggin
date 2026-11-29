@@ -37,6 +37,7 @@ beside the test stand until the Torso holds them (inferred). Buy both with Stage
 | neck tube | an aluminium round tube, 10 mm outside with a 1 mm wall, EN AW-6060 T66 (or any 6060, 6063 or 6061 in T6 or T66); a 1 m length from a metal shop or DIY store, cut to 100 mm | 10 × 1 mm |
 | battery pack | CyberBrick 2S battery, 7.4 V 800 mAh | PC003 |
 | switch board | CyberBrick switch module | XA007 |
+| steel shot ballast | steel shot (airgun BBs, 4.5 mm) to fill the Torso's ballast pocket, about 3.5 cm³, 17 g | 4.5 mm steel BBs |
 | power-path board | nomo's BQ25886 2S charge board on Tindie, its 18650 holder snapped off and ICHGSET swapped to 2.87 kΩ for 0.75 A | BQ25886 |
 | USB-C hub | Adafruit CH334F Mini 4-Port USB Hub Breakout | 5997 |
 | bulk capacitor | a 470 µF 16 V low-ESR electrolytic, across the Y lead where it enters the Shields | 470 µF 16 V |

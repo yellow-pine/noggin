@@ -45,6 +45,9 @@ KNOWN_NECK_HOLDS = {}
 # (document, servo) whose load peaks over half its stall along a motion, with why. None since the standard servo's
 # band (#978): the hero's 20 ms command steps no longer saturate it.
 KNOWN_PEAKS = {}
+# the least the centre of mass, shifted by its acceleration, keeps inside the foot along every motion, mm (Cansin,
+# 2026-11-29, #893's fourteenth round: by the ballast and a nod half again as slow, model/base.py and render/hero.py)
+TIP_MOVING_MM = 20.0
 # Four-bars whose bar meets its lever under mujoco_report.TRANSMISSION_DEG somewhere in their range, with why.
 KNOWN_TRANSMISSION = {}
 
@@ -195,11 +198,11 @@ def mujoco_problems(report):
     tip = m.get("tip_over")
     if tip and tip["margin_mm"] <= 0:
         out.append(f"mujoco tip-over: centre of mass {-tip['margin_mm']} mm outside the base footprint at {tip['at']}")
-    if tip and tip["moving"]["margin_mm"] <= 0:
+    if tip and tip["moving"]["margin_mm"] < TIP_MOVING_MM:
         moving = tip["moving"]
         out.append(
-            f"mujoco tip-over: the moving centre of mass bears {-moving['margin_mm']} mm outside the base footprint at"
-            f" {moving['at']}"
+            f"mujoco tip-over: the moving centre of mass bears {moving['margin_mm']} mm inside the base footprint"
+            f" (< {TIP_MOVING_MM}) at {moving['at']}"
         )
     return out
 
@@ -255,7 +258,7 @@ FIXTURE_PROBLEMS = {
         "mujoco tilt horn: peaks at 0.55 kgf.cm at {'motion': 'hero', 'ms': 410} > half its stall 1.0",
         "mujoco L eyeball cap:1: its magnets hold 5 N < 2.0 x its 30.0 g at 100.0 m/s2 ({'motion': 'hero', 'ms': 410})",
         "mujoco tip-over: centre of mass 2.0 mm outside the base footprint at {'pan horn': 70, 'tilt horn': 60}",
-        "mujoco tip-over: the moving centre of mass bears 1.5 mm outside the base footprint at"
+        "mujoco tip-over: the moving centre of mass bears -1.5 mm inside the base footprint (< 20.0) at"
         " {'motion': 'hero', 'ms': 410}",
         "gimbal gaze: 2.1 deg off with play (1.4) and pupil seating (0.7) > 2.0",
         "gimbal caps: 0.8 mm apart < 1.0",
