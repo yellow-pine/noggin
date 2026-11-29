@@ -192,6 +192,7 @@ def contoured(m, source):
         f[layer], f.material_index = regions.index(r), names.index(group)
     bmesh.ops.transform(bm, matrix=head.inverted(), verts=bm.verts)
     bm.faces.layers.int.remove(bm.faces.layers.int["piece"])
+    layer = bm.faces.layers.int["region"]  # again: removing a layer leaves the old handle reading garbage
     present = {f[layer] for f in bm.faces}
     for code, r in enumerate(regions):
         if code not in present:
