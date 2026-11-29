@@ -65,7 +65,8 @@ def morty(m):
     the floor, then shared out by his cuts into a surface a Motion region (contoured()), each carried by its live part
     (the head's by the gimbal frame); the fixed torso never keys."""
     me = bpy.data.meshes.new("Morty")
-    me.from_pydata(*m["surface"])
+    verts, faces = m["surface"]
+    me.from_pydata(verts, [], faces)
     for group in m["colours"]:
         me.materials.append(bpy.data.materials.get(group) or bpy.data.materials.new(group))
         me.materials[group].diffuse_color = lin(m["colours"][group], JOB["alpha"]["Morty"])
