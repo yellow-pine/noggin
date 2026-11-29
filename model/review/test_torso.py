@@ -55,7 +55,7 @@ def test_the_switchs_lever_slides_behind_its_opening():
 @pytest.mark.parametrize("doc", list(g.MECH))
 def test_the_usb_c_ports_mouth_stands_just_under_his_shirt(doc, whole):
     """#1014: the port's receptacle's mouth (its middle, model/envelopes.py PORT) lies at most 3 mm under his surface,
-    so a plug whose overmold passes the opening (13 x 7, model/skin.py) goes in at most 2.7 mm past it to seat (a
+    so a plug whose overmold passes the opening (13 x 7.2, model/skin.py) goes in at most 2.7 mm past it to seat (a
     seated plug's overmold face is 0.3 mm beyond the receptacle's: docs/research/2026-11-29-usb-c-port-in-the-base.md
     3); the board's corners keep a Shell's wall and its clearance (the test above, 2.3 mm at its worst)."""
     (_, x1), ys, zs = envelopes.PORT["usb"]
