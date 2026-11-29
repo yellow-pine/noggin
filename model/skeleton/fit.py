@@ -465,9 +465,9 @@ def rewarp(scene):
     import subprocess
     import tempfile
 
-    from model import skeleton
+    from model import skeleton, stages
 
-    frame = np.array(skeleton.HEAD_AT)  # the scene's own (model/skeleton HEAD_AT)
+    frame = np.array(stages.DOCS[skeleton.DOC]["eyes"][0])
     script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rewarp.py")
 
     def blender(*args):

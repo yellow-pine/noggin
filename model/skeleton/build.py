@@ -1,6 +1,6 @@
 """In Blender, once (#873): built model/skeleton/skeleton.blend, the Skeleton scene (docs/adr/0025), from the realistic
 skull's bones as model/printed/skull.py placed them (in git's history), moved into the Stage 3 document's frame
-unchanged. Since then the scene is the source: hand edits land in it, rewarp.py re-runs the warp, export.py finishes it.
+unchanged (and lifted 24 mm with it when #879 lowered the base plane). Since then the scene is the source: hand edits land in it, rewarp.py re-runs the warp, export.py finishes it.
 Kept as the record of how its finishes are wired (and to wire a new bone's the same way).
 
   blender -b --factory-startup -P model/skeleton/build.py -- <build.json> <out.blend>
