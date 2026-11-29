@@ -7,8 +7,9 @@ low rear cradle and reacts through a reduction four-bar against the fixed carrie
 carrier's 46 mm arm turn the head about 2.1x slower than the servo, reversed, so the servo holds under its rating with
 no balance spring.
 The plate carries the pan bearing and, on a rear mast, the standard pan servo behind the C0 axis; both cases ride
-inside the compact head (#978). The head mount transfers head weight to the bearing. The four 22 AWG
-power conductors run up the neck tube's bore (#1075) and pass through the 8 mm C0 bearing bore, flexing across tilt and pan.
+inside the compact head (#978). The head mount transfers head weight to the bearing. The neck cable's
+six conductors (the pack's supply, and the USB-C port's lead to the hub, #1014) run up the neck tube's bore (#1075) and
+pass through the 8 mm C0 bearing bore, flexing across tilt and pan.
 The jaw follows the mandible's ramus and body (MANDIBLE_CHAIN) and turns on the gimbal frame's lugs at its condyles.
 
 Busy pivots use greased M3 shanks and separate turning/tapping bores. All sizes remain inferred until built. The
@@ -79,7 +80,7 @@ PAN_ANCHOR = (*np.add(HEAD_AXES["tilt"][0][:2], PAN_ARM), sum(PAN_LINK_Z) / 2)
 REACTION_BAR_X = (-14.5, -9.5)  # R of the canal, inboard of the anchor's strut, under the case's shaft end (inferred)
 REACTION_TAP_X = (REACTION_BAR_X[0] - 4.3, REACTION_BAR_X[0] - 0.3)
 PAN_HORN_Z = BEARING_Z[0] - 7.0  # keyed torque foot below the plate; quill passes freely through the 8 mm bearing
-WIRE_R = 4.0  # four power conductors through the actual cervical canal, never a full-width tilt axle
+WIRE_R = 4.0  # the neck cable's six conductors through the actual cervical canal, never a full-width tilt axle
 # (y, z), up from the feet in front of the pack, then straight from C7's foot to the canal's top (#1039): the neck's
 # skin rides the head, so its rim at the collar swings through the neck as the head nods, the nape's forward to y 86 at
 # z -119 (tilt -20) and the throat's back to y 58 at z -131 (tilt 20), and what stands still passes between them
@@ -95,7 +96,7 @@ CERVICAL_PATH = (
 # line, so the vertebrae's fit (model/skeleton/fit.py canal_y) and the tube read one line; the path's first two points
 # were the printed rails' feet (#1060) and nothing follows them now. TUBE: its outer radius, its bore's and its cut
 # length. Its top is the canal's top (the path's fourth point); its foot stands in the neck socket on the Torso's
-# floor. The four conductors run through its bore
+# floor. The neck cable's six conductors run through its bore
 TUBE = (5.0, WIRE_R, 100.0)
 _SPAN = np.subtract(CERVICAL_PATH[3], CERVICAL_PATH[2])
 TUBE_AXIS = (0.0, *(_SPAN / np.linalg.norm(_SPAN)).tolist())  # up the tube
@@ -201,10 +202,13 @@ JAW_CHIN = (0.0, *MANDIBLE_CHAIN["L"][-1][1:])
 # Glue one pair N toward the bone and the other reversed, so the two cancel at the Seat's magnet between them
 # (inferred)
 JAW_HOLD = tuple((x, JAW_CHIN[1] - 2.6, JAW_CHIN[2]) for x in (6.0, -6.0))
-# the thickest lead that crosses, a 22 AWG conductor (inferred insulation OD): the neck cable's four conductors
-# VBUS and GND down from the head's USB-C to the power-path board, its switched output and GND up to the Shields,
-# docs/research/2026-11-03-usb-c-power.md 7)
+# the thickest lead that crosses, a 22 AWG conductor (inferred insulation OD): the neck cable's six conductors up
+# from the Torso, the switched output and GND to the Shields (docs/research/2026-11-03-usb-c-power.md 7), and the
+# USB-C port's lead to the hub, its VBUS and GND in 22 AWG and its D+ and D- a thinner twisted pair (#1014,
+# docs/research/2026-11-29-usb-c-port-in-the-base.md). Their bundle's radius: six circles of the thickest round one
+# another, the tightest pack of six (3 radii), so the thinner pair only gives it room
 LEAD_OD = 1.6
+BUNDLE_R = 3 * LEAD_OD / 2
 BEND_X = 10  # the flexing spans' floor: 10 x the lead's diameter (docs/research/2026-11-02-literature-electrical.md 4)
 # its clamps in front of the pan axis at this radius: the post's, over where the neck cable leaves it, then the yoke's disc's
 PAN_SPAN = (18.0, (-112.0, -82.0))
@@ -321,12 +325,12 @@ def _hold(head, servo_deg):
 
 
 def tilt_bend(deg):
-    """The gentlest bend, mm, the four leads can take from the neck tube's bore up into the nod plate's with the head
+    """The gentlest bend, mm, the neck cable's leads can take from the neck tube's bore up into the nod plate's with the head
     tilted `deg` (#1075): their bundle loose in both bores (WIRE_R), free between the tube's top and the plate's
     underside. The path is y over z in the Mech's middle plane, kept inside each bore by the bundle's play, its second
     derivative made as small as it goes (a linear programme); a path's curvature is no more than that, so the true
     bend is no tighter."""
-    play = WIRE_R - LEAD_OD * (1 + math.sqrt(2)) / 2  # four leads packed square
+    play = WIRE_R - BUNDLE_R
     (_, ay, az), (_, ty, tz), a = HEAD_AXES["tilt"][0], TUBE_TOP, math.radians(deg)
     z = np.arange(tz - 30.0, az + 30.0, 0.5)
     tube, bore = ty + (z - tz) * TUBE_AXIS[1] / TUBE_AXIS[2], ay - (z - az) * math.tan(a)

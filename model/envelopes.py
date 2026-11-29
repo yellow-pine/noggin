@@ -272,6 +272,16 @@ def hub():
     return boxes([HUB["pcb"], HUB["usb"]])
 
 
+# USB-C port (#1014: Adafruit 4090, a USB-C sink breakout, 5.1 kOhm on each CC pin; its Eagle board,
+# docs/research/2026-11-29-usb-c-port-in-the-base.md 2): PCB x 0..13.97 by y +-10.16, z 0..1.6 (thickness inferred);
+# on top the receptacle (8.94 wide, 7.35 long, 3.26 tall) centred at its +x end, its mouth on the PCB's edge.
+PORT = {"pcb": ((0.0, 13.97), (-10.16, 10.16), (0.0, 1.6)), "usb": ((6.62, 13.97), (-4.47, 4.47), (1.6, 4.86))}
+
+
+def port():
+    return boxes([PORT["pcb"], PORT["usb"]])
+
+
 # Power-path board (#858: a BQ25886 2S charger board, its 18650 holder snapped off): its listing gives 105 x 90 x 25
 # mm with the holder, so the charger half a box 105 x 40 x 15 mm, its underside z 0 (inferred until one is measured).
 POWER = ((-52.5, 52.5), (-20.0, 20.0), (0.0, 15.0))
@@ -301,7 +311,7 @@ def ballast():
 
 
 ENVELOPES = {"servo": servo, "horn": horn, "receiver": shield, "core": core, "switch": switch, "battery": battery}
-ENVELOPES |= {"hub": hub, "power": power, "capacitor": capacitor, "ballast": ballast}
+ENVELOPES |= {"hub": hub, "port": port, "power": power, "capacitor": capacitor, "ballast": ballast}
 ENVELOPES |= {
     "standard servo": standard_servo,
     "standard horn": standard_horn,

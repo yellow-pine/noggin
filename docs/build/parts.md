@@ -40,6 +40,7 @@ beside the test stand until the Torso holds them (inferred). Buy both with Stage
 | steel shot ballast | steel shot (airgun BBs, 4.5 mm) to fill the Torso's ballast pocket, about 3.5 cm³, 17 g | 4.5 mm steel BBs |
 | power-path board | nomo's BQ25886 2S charge board on Tindie, its 18650 holder snapped off and ICHGSET swapped to 2.87 kΩ for 0.75 A | BQ25886 |
 | USB-C hub | Adafruit CH334F Mini 4-Port USB Hub Breakout | 5997 |
+| USB-C port | Adafruit USB Type C Breakout Board - Downstream Connection: the Mech's one USB-C socket, in the Torso | 4090 |
 | bulk capacitor | a 470 µF 16 V low-ESR electrolytic, across the Y lead where it enters the Shields | 470 µF 16 V |
 | M3 x 16 mm pivot screw | a steel M3 x 16 mm socket-head screw, greased: each busy pivot's shank; two more, dry, across the neck tube | generic |
 | M2 x 8 mm servo screw | an M2 x 8 mm self-tapping screw, two through each servo's tabs | generic |
@@ -60,8 +61,10 @@ no screws for them.
 
 Also needed, which the model doesn't count as parts:
 
-- From Stage 2: a Y lead from the switch board to both Shields, four 22 AWG conductors up the neck from the Torso to
-  the head. No balance spring: the tilt's reduction four-bar lets its servo hold the head (#978).
+- From Stage 2: a Y lead from the switch board to both Shields, and the neck cable up the neck from the Torso to the
+  head: four 22 AWG conductors (the switch board's output pair to the Y lead, the USB-C port's VBUS and GND to the
+  hub's `USBHOST` holes) and a twisted pair of 28 or 30 AWG for the port's D+ and D− to the same holes, about 30 cm
+  each; two short 22 AWG leads from the port's VBUS and GND to the power-path board's input. No balance spring: the tilt's reduction four-bar lets its servo hold the head (#978).
 - A USB-C charger or laptop port advertising 3 A. *Upcoming (#971): a TUSB320 input-limit detector for lower-current
   sources ([Stage 2](stage-2.md#wiring)).*
 - For a Skin: 4x2 mm N52 magnet discs, two per Seat ([Themes](../face-design.md#seats-and-magnets)): four for the

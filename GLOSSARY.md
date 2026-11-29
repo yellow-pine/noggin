@@ -137,12 +137,12 @@ The expansion board the Core sits on; carries the servo ports and the power inpu
 _Avoid_: receiver, receiver shield, product codes
 
 **Hub**:
-The USB-C hub in the Mech's head (#858): its upstream port is the head's one USB-C port, at the back of the skull
-base, and it feeds both Cores data and power, so a laptop cable flashes and commands both directly.
+The USB-C hub in the Mech's head (#858): its upstream is the USB-C port's, up the neck cable (#1014), and it feeds
+both Cores data and power, so a laptop cable flashes and commands both directly.
 _Avoid_: splitter, dock
 
 **Power-path board**:
-The board in the Torso that charges the pack from the head's USB-C and feeds the Shields through the switch board,
+The board in the Torso that charges the pack from the USB-C port and feeds the Shields through the switch board,
 switching over between the two seamlessly (#858), so the pack charges with the Mech switched off.
 _Avoid_: charger, UPS (for the board)
 
@@ -152,9 +152,15 @@ floor to the cervical carrier under the head; cut and drilled by the builder (do
 _Avoid_: post, spine, rail (the printed rails it replaced), rod
 
 **Neck cable**:
-The one cable up the Mech's neck between the power-path board and the head, through the neck tube's bore: USB 5 V down, the pack's supply up (#858); the pan's range limits its twist, no
-slip ring.
+The one cable up the Mech's neck from the Torso to the head, through the neck tube's bore: the USB-C port's USB lead
+up to the hub (#1014) and the pack's supply up to the Shields (#858); the pan's range limits its twist, no slip ring.
 _Avoid_: link (the Link is the noggin service's), lead (a servo's or the pack's)
+
+**USB-C port**:
+The Mech's one USB-C socket, low on the Torso's back behind its opening in his shirt (#1014): a laptop's or a
+charger's cable plugs in there; its VBUS charges the pack through the power-path board, and its USB lead runs up the
+neck cable to the hub.
+_Avoid_: the head's port (it moved to the base)
 
 **Pack cut**:
 The battery pack's protection switching the pack off under a load it can no longer carry (near empty), so every Core

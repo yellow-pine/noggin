@@ -19,6 +19,7 @@ BOXES = {  # the STEP's box as the model uses it (servo and battery leads cut, m
     "battery": ((-14.18, 0.0, -8.15), (14.18, 51.2, 8.15)),
     # no STEP yet (#858): the hub's maker's overall size, the power-path board's and the capacitor's guesses
     "hub": ((0.0, -10.2, 0.0), (31.6, 10.2, 4.8)),
+    "port": ((0.0, -10.16, 0.0), (13.97, 10.16, 4.86)),  # #1014: its Eagle board's
     "power": ((-52.5, -20.0, 0.0), (52.5, 20.0, 15.0)),
     "capacitor": ((-4.0, -4.0, 0.0), (4.0, 4.0, 11.5)),
 }

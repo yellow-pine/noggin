@@ -5,11 +5,11 @@ and the ranking of their reports (rank()); model/candidates.py reports their fig
 Frame: the head's (model/neck.py), z up, -y forward. In each the base is the Torso (#685, #879, GLOSSARY): a ribcage
 of primitives inside his shirt on a floor plate, its foot, and its lid over a storey on it, which the neck socket
 stands on. In the storey lie the pack, across x in front, the power-path board (power_board(), #858) across his chest
-behind it, and behind that the switch board standing, which switches the pack, its lever back (switch_board(), #828);
-nothing else is in it (#858). The head carries the rest: both Cores, each
+behind it, and behind that the switch board standing, which switches the pack, its lever back (switch_board(), #828),
+and at the back the USB-C port, the Mech's one (port_board(), #1014). The head carries the rest: both Cores, each
 plugged in under its Shield, lying flat on the cranium tray in the realistic skull's cranium, and the USB-C hub low at
-the back of the skull base, its upstream port the head's (cranium(), #858). The neck cable runs up the post to the
-head, every servo's lead to the Shields (leads(); #51's wiring rules). Nothing but the mechanism and the boards ride the
+the back of the skull base, its upstream the port's, up the neck cable (cranium(), #858). The neck cable runs up the
+neck tube to the head, every servo's lead to the Shields (leads(); #51's wiring rules). Nothing but the mechanism and the boards ride the
 head under its skull and Skin, every part of them at least a Shell's wall and its clearance under Morty's skin, his
 Sculpt's surface (docs/adr/0027; model/review/test_hidden.py, test_nape.py and test_head.py hold it, #1089), in one
 variant since Cansin picked it (#712; the ranking stays for the next):
@@ -56,9 +56,9 @@ FOOT_Z = neck.MOUNT_Z[0] - LID_T - STOREY - FOOT_T
 # 37 deg off upright, so each prints upright between the posts (inferred)
 RIBS, RIB = (-166.0, -158.0, -150.0), (3.0, 4.0)
 # the posts up from the foot to the top rib, their outer sides on the outline, clear of the boards and of the back's
-# middle (the USB-C port's, #879 pick 3); each carries the lid on a cone under it (inferred)
+# middle (the USB-C port's board, #1014); each carries the lid on a cone under it (inferred)
 POSTS = ((0.0, 24.0), (41.4, 35.7), (-41.4, 35.7), (57.5, 78.0), (-57.5, 78.0), (41.9, 111.3), (-41.9, 111.3))
-POSTS += ((-9.0, 122.0),)
+POSTS += ((13.0, 121.8),)
 POST_R = 2.0
 # the Torso's box: x, y, and z from its foot to its top rib
 TORSO = (
@@ -93,17 +93,28 @@ BALLAST_WALL, SHOT_G_CM3 = 1.2, 4.9
 # its x. A 3 mm light pipe runs straight back from it to the opening, level with it (model/review/test_torso.py
 # holds its way clear); where the light is on the board, and that it shows at its back edge, are inferred
 LIGHT_X = -16.0
+# the USB-C port (#1014; #893's third round: the Mech's one port, in the Torso, low on his back): its board lying flat
+# on a riser on the foot, its receptacle's mouth back behind its opening in his shirt (model/skin.py OPENINGS), the
+# mouth's middle at the opening's: the board's back edge (PORT_Y) as far back as keeps its corners a Shell's wall and
+# its clearance under his skin (model/review/test_torso.py), its underside (PORT_Z) so the receptacle's middle is at
+# the opening's height (its 10 mm over the base plane is skin.OPENING_Z's, which reads this module). Its VBUS charges the pack through the power-path board, and its USB lead runs up the neck
+# cable to the hub (leads()). Pushed in from behind between the posts, the shirt's back half off, against the riser's
+# stop, and glued (inferred)
+PORT_Y = 127.1
+PORT_Z = FOOT_Z + 10.0 - (envelopes.PORT["usb"][2][0] + envelopes.PORT["usb"][2][1]) / 2
+PORT_LENGTH = 13.97  # the board's, its pads' edge to its mouth's: model/envelopes.py port's (model/test_base.py)
 # the realistic skull's cranium (#858; model/skeleton): the cranium tray's plate over the eyes' drives (TRAY_Z),
 # its legs down to the gimbal frame's plate behind the bail (LEG_X, LEG_Y); on it the Cores lying flat, each under its
 # Shield, their USB-C ends back toward the hub (their middles' x, and y); the hub on the tray's riser on the plate, its
-# upstream port out the back of the skull base (HUB_X, its back end HUB_Y, its underside HUB_Z) beside the pitch bar
+# socket's end back at the skull base (HUB_X, its back end HUB_Y, its underside HUB_Z), the neck cable's USB lead on its
+# upstream's header holes at its other end (#1014; docs/research/2026-11-29-usb-c-port-in-the-base.md 1), beside the pitch bar
 # and over the head mount's rear L screw; the bulk capacitor lying across x on the tray behind the Cores (CAP_Y); the
 # hub's back end and the capacitor's top where #921 set them; every
 # number inferred, held inside the skull by model/test_base.py
 TRAY_Z, LEG_X, LEG_Y = (30.0, 33.0), (44.0, 48.0), (81.0, 87.0)  # #978: outside the lower standard case's pan sweep
 TRAY_X = (-30.5, 30.5)  # the plate under the Cores; at the back behind the bail it widens to the legs
 CORES_AT = ((-16.0, 16.0), 50.0)
-HUB_X, HUB_Y, HUB_Z = (-41.2, -20.8), 78.5, gimbal.PLATE_Z[1] + 4.0  # #978, #1014: off C0's bearing, port at the skull
+HUB_X, HUB_Y, HUB_Z = (-41.2, -20.8), 78.5, gimbal.PLATE_Z[1] + 4.0  # #978: off C0's bearing
 HUB_LENGTH = 31.6  # the hub's, port to back: model/envelopes.py hub's (model/test_base.py)
 CAP_Y = 71.0
 # each place in the row: (the parts on it, as (name, Envelope); the Envelope's x extent, its back (the -y face) and its
@@ -148,8 +159,8 @@ def standing(back, z, row=ROW):
 def cranium():
     """The boards in the head (#858): {part name: (Envelope, 4x4)}: each Core plugged in under its Shield, lying flat on
     the cranium tray, the Shield's pins up and its USB-C end back, Core 1 at -x; the bulk capacitor lying across x on the
-    tray behind them, on the Y lead where it enters the Shields; the hub lying on the tray's riser, its upstream port
-    back."""
+    tray behind them, on the Y lead where it enters the Shields; the hub lying on the tray's riser, its socket's
+    end back."""
     out = {}
     for (parts, _, _, _), x in zip(ROW, CORES_AT[0]):
         m = np.eye(4)
@@ -171,6 +182,14 @@ def power_board():
     m = np.eye(4)
     m[:3, 3] = (*POWER_AT, FOOT_Z + FOOT_T)
     return {"power-path board": ("power", m)}
+
+
+def port_board():
+    """The USB-C port on the Torso's riser (#1014): {part name: (Envelope, 4x4)}, lying flat, its mouth back."""
+    m = np.eye(4)
+    m[:3, :3] = np.array(((0, 1, 0), (-1, 0, 0), (0, 0, 1))).T  # its length back, its mouth's end last
+    m[:3, 3] = (0.0, PORT_Y - PORT_LENGTH, PORT_Z)
+    return {"USB-C port": ("port", m)}
 
 
 def switch_board():
@@ -195,9 +214,9 @@ def stand_boards():
 
 def leads(stage):
     """{pivot: leads crossing it} for the pan and tilt pivots: each servo's lead to the Shields, the pack's to the
-    power-path board, the board's output to the switch board, whose output pair runs up the post to the Shields, and
-    the head's USB-C pair down it to the board (the neck cable's two, #858), so one crosses each pivot that turns one end
-    and not the other."""
+    power-path board, the board's output to the switch board, whose output pair runs up the neck tube to the Shields,
+    and the USB-C port's lead up it to the hub (the neck cable's two, #858, #1014), so one crosses each pivot that turns
+    one end and not the other."""
 
     def rides(part):
         return {loop.joint for h in stage.horns.values() for loop in h.loops if part in loop.rockers} | {
@@ -205,13 +224,14 @@ def leads(stage):
         }
 
     shield, switch, power = rides("Shield 1:1"), rides("switch board:1"), rides("power-path board:1")
+    port, hub = rides("USB-C port:1"), rides("hub:1")
     ends = [
         (rides(n), shield)
         for n, p in stage.parts.items()
         if os.path.basename(p.file) in ("servo.stl", "standard servo.stl")
     ]
     ends += [(rides(n), power) for n, p in stage.parts.items() if os.path.basename(p.file) == "battery.stl"]
-    ends += [(power, switch), (switch, shield), (shield, power)]  # the neck cable's two pairs
+    ends += [(power, switch), (port, power), (switch, shield), (port, hub)]  # the last two: the neck cable's
     return {j: sum(j in a ^ b for a, b in ends) for j in ("pan pivot", "tilt pivot")}
 
 

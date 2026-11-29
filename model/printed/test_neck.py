@@ -363,9 +363,9 @@ def test_the_neck_socket_and_its_fixing_to_the_torso_hold_each_head_servo_at_sta
 
 @pytest.mark.model
 def test_the_leads_have_an_open_way_from_the_torsos_lid_up_the_tubes_bore():
-    """#1075: the four leads' bundle, packed square, passes from the Torso's lid in through the socket's L side, up
+    """#1075: the neck cable's bundle (nk.BUNDLE_R, #1014) passes from the Torso's lid in through the socket's L side, up
     under the tube's foot and through the tube and the carrier, out of its top, touching none of them."""
-    r, floor = nk.LEAD_OD * (1 + math.sqrt(2)) / 2, nk.MOUNT_Z[0]
+    r, floor = nk.BUNDLE_R, nk.MOUNT_Z[0]
     parts = stages.neck_sub().parts
     low = (floor + r + 0.1 - nk.TUBE_FOOT[2]) / nk.TUBE_AXIS[2]
     way = neck._along(nk.tube_at(low), nk.tube_at(nk.TUBE[2] + 2.0), r)

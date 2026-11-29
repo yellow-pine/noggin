@@ -9,7 +9,7 @@ import pytest
 import trimesh
 from scipy.spatial import ConvexHull, cKDTree
 
-from model import base, envelopes, skeleton, stages
+from model import base, envelopes, skeleton, skin, stages
 from model import geometry as g
 from model import gimbal as gm
 from model.test_envelopes import BOXES, solid
@@ -133,19 +133,18 @@ def test_the_boards_in_the_head_lie_inside_the_realistic_skull():
     assert _hub_mouth()[:, 2].max() < gm.PLATE_Z[1] + 10.0
 
 
-# strict, so the PR that brings the port back to the skull's base drops the mark
-@pytest.mark.model
-@pytest.mark.bones
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="#1014: the hub moved off C0's bearing (#975) and the BodyParts3D skull's base lies further back (#976): "
-    "its port's mouth is 24.6 to 27.6 mm inside the hull",
-)
-def test_the_hubs_port_is_at_the_back_of_the_realistic_skulls_base():
-    """#858: the hub's port on the back of the skull base, its socket's mouth within 4 mm of the hull (1 mm in from
-    #858's 3, so the hub clears the hair, #921)."""
-    assert np.abs(_depth_in_skull(_hub_mouth())).max() <= 4.0
+def test_the_usb_c_port_stands_behind_its_opening_low_on_his_back():
+    """#1014 (#893's third round): the Mech's one USB-C port is in the Torso, its receptacle's mouth facing straight
+    back (+y) with its middle at its opening's (skin.OPENINGS, OPENING_Z over the base plane), wholly inside it; the
+    board lies on the Torso's riser, on its foot; and the base's copy of the Envelope's length is the Envelope's."""
+    (_, m), (x, w, h, _) = base.port_board()["USB-C port"], skin.OPENINGS["USB-C port"]
+    (_, x1), ys, zs = envelopes.PORT["usb"]
+    mouth = np.array([(x1, y, z) for y in ys for z in zs]) @ m[:3, :3].T + m[:3, 3]
+    assert m[:3, 0] == pytest.approx((0, 1, 0))  # its length back, the mouth's end last
+    assert mouth.mean(axis=0)[[0, 2]] == pytest.approx((x, base.FOOT_Z + skin.OPENING_Z))
+    assert np.ptp(mouth[:, 0]) < w and np.ptp(mouth[:, 2]) < h and mouth[0, 1] == pytest.approx(base.PORT_Y)
+    assert _box(*base.port_board()["USB-C port"])[0][2] == pytest.approx(base.PORT_Z)
+    assert base.PORT_LENGTH == BOXES["port"][1][0] - BOXES["port"][0][0]
 
 
 def test_stage_1s_test_stand_stands_on_the_desk():

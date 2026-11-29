@@ -112,7 +112,7 @@ def base_sub():
         "torso lid:1": part(stl("torso lid"), None, printed("torso lid")),
         "pack:1": part(stl("battery"), pack, BOARD, ("y", g.BATTERY_STEP["lead_y"])),
     }
-    boards = candidates.switch_board() | candidates.power_board()
+    boards = candidates.switch_board() | candidates.power_board() | candidates.port_board()
     parts |= {f"{name}:1": part(stl(mesh), at, BOARD) for name, (mesh, at) in boards.items()}
     parts["ballast:1"] = part(stl("ballast"), None, (candidates.SHOT_G_CM3, "steel shot, packed"))  # #879
     return Sub(parts, {})

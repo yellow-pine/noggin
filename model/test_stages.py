@@ -17,7 +17,7 @@ def test_the_mech_is_clean_room_its_owned_hardware_and_its_own_parts_in_its_own_
     nxt = stages.STAGES[doc]
     meshes = [stages.stem(p.file) for p in nxt.parts.values()]
     hardware = sorted(m for m in meshes if m not in g.PRINTED)
-    bought = ["hub", "power", "capacitor", "ballast"]
+    bought = ["hub", "port", "power", "capacitor", "ballast"]
     assert hardware == sorted(
         ["core"] * 2
         + ["receiver"] * 2

@@ -1,8 +1,8 @@
 """Seam: the Torso and what is in it inside Morty's Sculpt (#879; #893's directive of 2026-11-27: his shirt is the
 body's Skin, and everything else keeps a Shell's wall and its clearance under it): the Torso, its lid, the pack, the
-switch board, the power-path board, and the neck socket and the neck tube that stand on its floor, at rest, read on
-the Sculpt git holds (model/morty) as test_head.py reads the cranium and the jaw, so every run of the Model's tests
-holds it. These stand still, as his shirt does, so rest is every pose.
+switch board, the power-path board, the USB-C port (#1014), and the neck socket and the neck tube that stand on its
+floor, at rest, read on the Sculpt git holds (model/morty) as test_head.py reads the cranium and the jaw, so every
+run of the Model's tests holds it. These stand still, as his shirt does, so rest is every pose.
 The skin that rides the head (test_nape.py) is not read here: that test's measure holds only near the neck's line,
 and the Torso stands no higher than the box did, whose nearest point was 14.7 mm from it at the nine poses measured
 directly (tilt 0 and +-20, pan 0 and +-45, #879). Whoever grows the Torso up under the collar holds that too."""
@@ -49,6 +49,18 @@ def test_the_switchs_lever_slides_behind_its_opening():
         lever = trimesh.transform_points([(u, tip, v) for u in ends for v in (lz0, lz1)], matrix)
         assert (np.abs(lever[:, 0] - x) < w / 2).all(), lever
         assert abs(lever[:, 2].mean() - z) < h / 2, lever
+
+
+@pytest.mark.model
+@pytest.mark.parametrize("doc", list(g.MECH))
+def test_the_usb_c_ports_mouth_stands_just_under_his_shirt(doc, whole):
+    """#1014: the port's receptacle's mouth (its middle, model/envelopes.py PORT) lies at most 3 mm under his surface,
+    so a plug whose overmold passes the opening (13 x 7, model/skin.py) goes in at most 2.7 mm past it to seat (a
+    seated plug's overmold face is 0.3 mm beyond the receptacle's: docs/research/2026-11-29-usb-c-port-in-the-base.md
+    3); the board's corners keep a Shell's wall and its clearance (the test above, 2.3 mm at its worst)."""
+    (_, x1), ys, zs = envelopes.PORT["usb"]
+    mouth = trimesh.transform_points([(x1, sum(ys) / 2, sum(zs) / 2)], stages.STAGES[doc].parts["USB-C port:1"].matrix)
+    assert -3.0 <= float(whole(mouth)[0]) <= -MARGIN
 
 
 @pytest.mark.model

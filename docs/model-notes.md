@@ -278,7 +278,8 @@ The model is the ground truth, then the Mech you build (CLAUDE.md). What we plan
   board flat in front of the neck and nothing else; its footprint in the sim report's tip_over, footprint_mm).
   Back (#828 stood a Core on edge in each cheek, #838 moved them down into the Torso, #858 up into the realistic
   skull's cranium, lying flat on their Shields on the cranium tray, the hub low at the back of the skull base, its
-  port the head's; #708 stood the boards upright over the eyes; Cansin read it as a tuft of hair), the one variant since Cansin picked it
+  port the head's until #1014 moved the Mech's one USB-C port to the Torso, low on his back, its lead up the neck
+  cable to the hub; #708 stood the boards upright over the eyes; Cansin read it as a tuft of hair), the one variant since Cansin picked it
   (#712: Crown, the boards flat on a shelf over the gimbal, and Split, the switch board low at the back of the neck,
   are gone; the ranking, its marks and the Viewer's buttons stay for the next). Its boards sit where the cranium and the Torso have
   room, so no parameter is left to optimise (#708's row height is gone). What holds the head's mechanism in the head

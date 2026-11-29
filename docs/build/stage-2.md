@@ -11,8 +11,8 @@ pivots: one aluminium tube up the neck carries the cervical carrier, which holds
 pans on a thrust bearing on that plate. Both
 servos sit inside the skull; the tilt uses a standard metal-gear servo and a reduction four-bar, the pan a micro
 servo and keyed torque coupling (#978). The Torso under it holds the pack, its switch and the power-path board;
-both Cores ride in the head's cranium, the hub's USB-C port at the back of the skull base. Two more servos, on the neck
-Core.
+both Cores ride in the head's cranium with the hub, and the Mech's one USB-C port is low on the Torso's back. Two
+more servos, on the neck Core.
 
 ## Parts it adds, from the model
 
@@ -40,8 +40,10 @@ The ranges are the model's, in servo degrees, where every part sweeps clear; the
 1. **Torso**: a ribcage of primitives on a floor plate inside Morty's shirt, the Mech standing on the plate
    (#879): posts up from the plate, ribs round them over the **torso lid**, and in the storey under the lid the pack
    lying across the front, the power-path board flat behind it and the switch board standing behind that, its lever
-   back toward his back. Behind the board on his right a pocket on the foot takes the ballast: fill it with steel
-   shot to its top before the lid goes on; it keeps the Mech standing as the head nods. The **neck socket** bolts to the lid: four countersunk screws up through it, a nut on each
+   back toward his back. Behind the power-path board on his right a pocket on the foot takes the ballast: fill it
+   with steel shot to its top before the lid goes on; it keeps the Mech standing as the head nods. At the back, the
+   **USB-C port**'s board lies on its riser, its socket at his shirt's opening: push it in from behind between the
+   posts, against the riser's stop, and glue it there. The **neck socket** bolts to the lid: four countersunk screws up through it, a nut on each
    over the socket's flange; the neck cable runs down through the lid's hole beside it. The lid, with the socket,
    drops in past the ribs onto a cone on each post. The **neck tube** stands in the socket, a pivot screw across
    both; the neck cable runs up its bore from the socket's open side. The **cervical carrier** slides onto the tube's
@@ -49,8 +51,7 @@ The ranges are the model's, in servo degrees, where every part sweeps clear; the
    Morty's shirt, when he wears it, comes off in a front and a back half, each straight off three magnet Seats on
    the ribcage, the front forward and the back backward; low on his back it is open at the switch's lever, at the
    USB-C port and at a charge light, a 3 mm light pipe straight back from the power-path board's own light.
-   *Upcoming (#1014): the USB-C port behind its opening.* *Upcoming (#879): the foot's tip-over figure with his
-   shirt and the rest of his Skin on.*
+   *Upcoming (#879): the foot's tip-over figure with his shirt and the rest of his Skin on.*
 2. **Nod plate** turning on the carrier's C0 trunnions. The standard tilt servo's case stands upright in its low rear
    cradle, behind the wire corridor; the supplied horn and printed adapter react through a reduction four-bar to the
    carrier: a short crank on the horn and a longer arm on the carrier, so the head turns about half the servo's turn,
@@ -64,7 +65,7 @@ The ranges are the model's, in servo degrees, where every part sweeps clear; the
 
 4. **Eye block** from [Stage 1](stage-1.md) on the head mount, in the test stand's place.
 5. **Cranium tray** on the gimbal frame's plate, up behind the bail: both Cores lying flat on their Shields on it, and
-   the hub on its riser, its upstream USB-C port out the back of the skull base.
+   the hub on its riser at the back of the skull base, the neck cable's USB lead soldered into its `USBHOST` holes.
 
 Each busy pivot is a greased M3 shank turning in a bore printed along the layers' axis.
 
@@ -92,8 +93,9 @@ The socket's screw goes in from the Mech's left, under the lid; the carrier's fr
 The neck Core joins the Wi-Fi like the eyes Core ([Wiring](wiring.md)) and runs the same eye program, which turns the
 pan for wide gaze shifts once it is calibrated ([Gestures](../use/gestures.md#the-head-joins-wide-gaze-shifts)).
 *Upcoming (#929): the neck Core drives the tilt too, so a gesture nods the head.* The power-path board in the Torso charges the
-pack from the head's USB-C and feeds both Shields in the head through the switch board and the neck cable's four
-conductors up the neck tube's bore, a 470 µF capacitor across the Y lead where it enters the Shields.
+pack from the USB-C port beside it and feeds both Shields in the head through the switch board and the neck cable up
+the neck tube's bore, which carries the port's USB lead to the hub too, a 470 µF capacitor across the Y lead where it
+enters the Shields.
 
 Use a USB-C source advertising 3 A until the input-limit detector is built and checked.
 *Upcoming (#971): a TUSB320 detector that sets the limit from the source's advertisement at attach, without following

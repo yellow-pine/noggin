@@ -44,7 +44,8 @@ def torso(mechanical=False):
     tray: its foot plate on the outline; a post up from it at each of nb.POSTS to the top rib, its outer side on the
     outline; the ribs, rings round the outline, each its outer face upright and its underside sloped, so it spans from
     post to post; under the lid a cone on each post, which the lid lies on; and on the foot the pack's cradle, open
-    behind for the power-path board, and the ballast's pocket, open on top under the lid."""
+    behind for the power-path board, the ballast's pocket, open on top under the lid, and the USB-C port's riser at the
+    back, a stop along its front edge (#1014)."""
     del mechanical
     z0, floor, (w, h) = nb.FOOT_Z, nb.FOOT_Z + nb.FOOT_T, nb.RIB
     out = _outline(z0, nb.FOOT_T)
@@ -60,7 +61,13 @@ def torso(mechanical=False):
     ring = box((-px - WALL, px + WALL), (nb.PACK_Y - py - WALL, nb.PACK_Y + py), (floor, floor + RIM))
     out = out.union(ring.cut(box((-px, px), (nb.PACK_Y - py, nb.PACK_Y + py), (floor, floor + RIM))))
     (x0, x1), (y0, y1), (_, top), w = *nb.BALLAST, nb.BALLAST_WALL  # the ballast's pocket, open on top
-    return out.union(box((x0, x1), (y0, y1), (floor, top)).cut(box((x0 + w, x1 - w), (y0 + w, y1 - w), (floor, top))))
+    out = out.union(box((x0, x1), (y0, y1), (floor, top)).cut(box((x0 + w, x1 - w), (y0 + w, y1 - w), (floor, top))))
+    # the port's riser under its board behind its pads (their joints stand under it), inside the foot's outline; the
+    # stop's wall, against the board's front edge, as high as the board, takes a plug's push (2 kgf at most)
+    (_, x1), front = envelopes.PORT["pcb"][1], nb.PORT_Y - nb.PORT_LENGTH
+    riser = box((-x1, x1), (front + 5.0, nb.PORT_Y), (floor, nb.PORT_Z))
+    riser = riser.union(box((-x1, x1), (front - WALL, front), (floor, nb.PORT_Z + envelopes.PORT["pcb"][2][1])))
+    return out.union(riser.intersect(_outline(floor, nb.PORT_Z + 2.0 - floor)))
 
 
 def lid(mechanical=False):
