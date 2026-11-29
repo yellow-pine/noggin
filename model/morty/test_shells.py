@@ -24,7 +24,8 @@ HAIR = ["morty hair crown", "morty hair back"]
 # own gap among it). The face to the chin, under the jaw behind it: inside this box, (low, high) in the head's frame,
 # and this much of the Sculpt's head, cm2
 SHIRT_MM, SHIRT_CM2 = 40.0, 48.6
-UNDER_JAW, UNDER_JAW_CM2 = ((-30.0, -27.0, -120.0), (30.0, 24.0, -70.0)), 9.8
+# (its back at y 26: two of his vertices at y 24.5 and 25.5, z -118.5, on the box's edge, go with the base plane, #879)
+UNDER_JAW, UNDER_JAW_CM2 = ((-30.0, -27.0, -120.0), (30.0, 26.0, -70.0)), 9.8
 # How far from a brow's cut the face's skin ends at the most, mm, as the brow's view sees it: shells.FIT along the
 # brow, and 0.45 at its two tips (measured), where the view sees the slab's end edge on and the strip of face between
 # the fit and the slab's end stands free of the face: seven flakes at the four tips, 0.18 mm3 in all, which the
@@ -513,7 +514,7 @@ def test_the_shells_are_cut_where_the_cuts_are(built):
     # each with its Seats' bosses: the face's three (3.3 g), the crown's (1.5 g), the back's, its two low ones
     # 13 mm long (5.9 g), and the chin's (1.9 g); the face runs on under each brow, which is BROW thick
     weighed = {"hair crown": 107.2, "hair back": 80.6, "L brow": 0.59, "R brow": 0.59, "face": 92.4, "chin": 6.0}
-    weighed |= {"shirt": 57}
+    weighed |= {"shirt": 80.7}  # cut at plane B, 24 mm under the box's foot (#879)
     assert grams == pytest.approx({f"morty {n}": w for n, w in weighed.items()}, rel=0.05), grams
     collar = skin.contour("collar")[:, 1]
     assert collar.max() - 10.0 < built["morty shirt"].bounds[1][2] < collar.max()  # its top gave way to the head
