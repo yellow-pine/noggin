@@ -193,11 +193,12 @@ SEATS = [
 # The openings low on his back through the shirt's back half (Cansin, 2026-11-29, #893's eleventh round), each cut
 # straight through it along y, their middles OPENING_Z over the base plane: {what is behind it: (its middle's x, its
 # width across x, its height, its corners' radius)}, mm, sizes inferred. The USB-C port at the middle, a plug's
-# overmold (the USB Type-C spec's largest is 12.35 x 6.5); the switch board's slide where its lever stands
+# overmold through it (Cansin, 2026-11-29, #1014: every spec-compliant one, the USB Type-C spec's largest 12.85 x 7.0
+# with R2.5 corners and 0.05 mm round it, so its corners no rounder than 2.6); the switch board's slide where its lever stands
 # (base.SWITCH_AT); the charge light, a 3 mm light pipe from the power-path board's own light (base.LIGHT_X)
 OPENING_Z = 10.0
 OPENINGS = {
-    "USB-C port": (0.0, 13.0, 7.0, 3.2),
+    "USB-C port": (0.0, 13.0, 7.2, 2.6),
     "switch": (nb.SWITCH_AT[0], 12.0, 6.0, 1.0),
     "charge light": (nb.LIGHT_X, 3.0, 3.0, 1.5),
 }

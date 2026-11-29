@@ -312,3 +312,21 @@ def test_each_cut_lies_on_its_form_on_the_sculpt_git_holds():
             assert (off < 1.0).mean() > 0.5, (cut, off)
         else:
             assert off.max() < 1.0, (cut, off)
+
+
+def _rounded(w, h, r, grow=0.0):
+    """A w x h rectangle with corners of radius r, grown by `grow` all round (manifold3d)."""
+    import manifold3d as m3
+
+    corner = m3.CrossSection.circle(r + grow, 96)
+    return m3.CrossSection.batch_hull(
+        [corner.translate((i * (w / 2 - r), j * (h / 2 - r))) for i in (-1, 1) for j in (-1, 1)]
+    )
+
+
+def test_the_usb_c_opening_passes_the_largest_plug_body_the_spec_allows():
+    """#1014 (Cansin, 2026-11-29): every spec-compliant plug body goes through his shirt's USB-C opening
+    (skin.OPENINGS): the USB Type-C spec's largest straight overmold, 12.85 x 7.0 mm with R2.5 corners (Fig. 3-3), with
+    the spec's 0.05 mm clearance all round. The opening's corners are no rounder than the plug's allow."""
+    _, w, h, r = skin.OPENINGS["USB-C port"]
+    assert (_rounded(12.85, 7.0, 2.5, grow=0.05) - _rounded(w, h, r)).area() < 1e-6
