@@ -2,16 +2,14 @@
 and every eye drive part (servos, horns, bars, links, yokes, cores, the bail), with each eye servo over its range, at
 least a Shell's wall and its clearance inside his outer surface, in both Skeleton styles: read on the Sculpt git holds
 (model/morty), so every run of the Model's tests holds it. And, as the head pans and tilts and the jaw opens, that far
-from each region of his Skin that moves against the gimbal then: the regions are the private reference's painted
-meshes, read through Blender (review.MORTY), so that half is one of the review's own checks, as test_review.py's on
-the written file (`just review` sets NOGGIN_REVIEW; by hand `NOGGIN_REVIEW=1 pytest model/review/test_hidden.py` after
-`just ours`), skips in CI, and nothing of the reference leaves the run. The caps and lids are the eyes' own surfaces,
+from each region of his Skin that moves against the gimbal then: the regions are his Sculpt's, shared out by his
+cuts as the review shares them (review.reference(); Cansin, 2026-11-29, #893's twelfth round: no private
+reference), so the Model's tests hold that half too. The caps and lids are the eyes' own surfaces,
 seen through his eye openings, so they are left out of those; the lids, his skin's moving covers, keep under his
 outer skin by the face's thinnest wall and their clearance over their travel."""
 
 import functools
 import os
-import shutil
 
 import numpy as np
 import pytest
@@ -21,7 +19,7 @@ from scipy.spatial import cKDTree
 
 from model import geometry as g
 from model import gimbal as gm
-from model import morty, review, skeleton, skin, stages
+from model import morty, review, skin, stages
 
 MARGIN = skin.WALL + gm.LID_CLEAR_MM  # a Shell's wall, and its least room to a part it does not sit on
 VISIBLE = ("eyeball cap", "upper lid", "lower lid")  # seen through his eye openings, not hidden behind his Skin
@@ -29,22 +27,6 @@ HORNS = tuple(stages.eyes_sub().horns)  # the eyes'; a document's others move th
 FRAME = "gimbal frame:1"  # what the eye gimbal rides
 STEPS = 11  # each servo's range, sampled
 PITCH, FAR = 1.0, 6.0  # depth()'s voxel, and how far from his surface it measures, mm
-EXPORT = """
-import bpy, numpy as np
-with bpy.data.libraries.load({blend!r}) as (src, dst):
-    dst.collections = ["Morty reference"]
-bpy.context.scene.collection.children.link(dst.collections[0])
-bpy.context.view_layer.update()
-dg, out = bpy.context.evaluated_depsgraph_get(), {{}}
-for i, o in enumerate(o for o in dst.collections[0].all_objects if o.type == "MESH"):
-    me = o.evaluated_get(dg).to_mesh()
-    me.calc_loop_triangles()
-    out[f"v{{i}}"] = np.array([o.matrix_world @ v.co for v in me.vertices])
-    out[f"f{{i}}"] = np.array([t.vertices[:] for t in me.loop_triangles])
-    out[f"r{{i}}"] = o["reference_region"]
-np.savez({out!r}, **out)
-print("review: done")
-"""
 
 
 def _parts(stage):
@@ -125,29 +107,13 @@ def sculpt():
 
 
 @pytest.fixture(scope="module")
-def regions(tmp_path_factory):
-    """{Motion region: its surface's points every mm} of Morty's reference, at rest in the documents' world."""
-    if not (os.environ.get("NOGGIN_REVIEW") and os.path.isfile(review.MORTY) and shutil.which(skeleton.BLENDER)):
-        pytest.skip("the review's check (NOGGIN_REVIEW, as just review sets it): needs the Morty reference and Blender")
-    path = str(tmp_path_factory.mktemp("morty") / "reference.npz")
-    held = review.lock(review.SLOT, wait=True)  # the laptop's one Blender slot, as test_review.py takes it
-    try:
-        review._blender(["--python-expr", EXPORT.format(blend=review.MORTY, out=path)])
-    finally:
-        held.close()
-    try:
-        with np.load(path) as z:
-            meshes = [
-                (str(z[f"r{i}"]), trimesh.Trimesh(z[f"v{i}"], z[f"f{i}"], process=False))
-                for i in range(len(z.files) // 3)
-            ]
-    finally:
-        os.remove(path)  # the reference stays where it is
-    regions = {}
-    for region, mesh in meshes:
-        points = _points(mesh.apply_transform(review.placed()), 1.0)
-        regions[region] = np.vstack([*([regions[region]] if region in regions else []), points])
-    return regions
+def regions():
+    """{Motion region: its surface's points every mm} of Morty's Sculpt as the review shares it out
+    (review.reference()), at rest in the documents' world."""
+    return {
+        r: _points(trimesh.Trimesh(v, f, process=False).apply_transform(review.placed()), 1.0)
+        for r, (v, f) in review.reference().items()
+    }
 
 
 @functools.cache

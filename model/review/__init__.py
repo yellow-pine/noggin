@@ -1,5 +1,5 @@
-"""The review file (#915): Cansin's one Blender file of the Mech, rebuilt the same way every time from what is committed
-plus the local Morty reference, which Cansin's Blender reloads once it is written (docs' startup script, #886).
+"""The review file (#915): Cansin's one Blender file of the Mech, rebuilt the same way every time from what is committed,
+which Cansin's Blender reloads once it is written (docs' startup script, #886).
 
 `just review [production|coarse] [before]` (`python -m model.review`): the Skeleton scene (docs/adr/0025) with the Stage 3
 document just built (just ours) in place of its Scene Mech, each of the document's bones finished at the quality's
@@ -12,18 +12,11 @@ on what carries its Motion region: worn() puts them on the review's own copy of 
 wears them yet (#850, #998: the review shows the newest Skin, failing its wearing gates or not). Run it in a
 branch's worktree to review that branch. Written beside OUT and renamed into place, under its lock: one writer at a time.
 
-The private Morty reference is `docs/references/morty/chelscct-morty-smith/morty-review.blend` (NOGGIN_MORTY overrides
-it): a collection `Morty reference` of editable semantic meshes in morty-fixed.stl's raw frame, with painted material
-slots named by Skin Colour group. Each mesh names its `reference_region`, a Motion region (skin.MOTION: head, jaw, an
-eye, a lid, the neck, whose skin rides the head, or the fixed shoulders and torso), which names the live part carrying it (CARRIERS), and its
-`display_region`; a `carrier` it still names must agree. The recipe reads it without changing it, applies the Default Skin
-palette, cuts it at the model's floor and along Morty's cuts (skin.cuts(), #992), which share its faces out among its
-regions and Colour groups anew. Its layer, Morty, shares the Skin's surface, so it lies out of view among the helpers (it
-keeps what the Shells have none of: his eye domes and pupils, and the witnesses below). Without this reference,
-Morty's layer stays empty, including in a fresh clone.
-Independent source vertex groups `witness neck`, `witness L shoulder` and `witness R shoulder` locate the neck's skin,
-which rides the head, and the fixed shoulders for the output's motion checks; their positions stay private with the
-reference.
+Morty's layer is his Sculpt as git holds it (model/morty, the Shells' own source; Cansin, 2026-11-29, #893's twelfth
+round: no private reference), shared out among its Motion regions by his cuts (reference()), each region carried by
+the live part its region names (CARRIERS), painted in the Default Skin palette, cut at the model's floor and along his
+cuts (skin.cuts(), #992), which share its faces out among its regions and Colour groups anew. It shares the Skin's
+surface, so it lies out of view among the helpers (it keeps what the Shells have none of: his eye domes and pupils).
 """
 
 import fcntl
@@ -63,22 +56,6 @@ BESIDE = 300.0  # before: main's bones this far along -x of the branch's, mm
 MORTY_EYES = morty.EYES  # the Sculpt's eye centres, and placed(): model/morty's, which cuts his Skin by them too
 CARRIERS = {r: c and f"{c}:1" for r, c in skin.MOTION.items()}  # {Motion region: its live part, None: fixed}
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "blender.py")
-
-
-def _main_checkout():
-    """The repo's main checkout (a worktree's references live there alone: gitignored, never copied)."""
-    common = subprocess.run(
-        ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
-        cwd=stages.REPO,
-        capture_output=True,
-        text=True,
-    ).stdout.strip()
-    return os.path.dirname(common) if common else stages.REPO
-
-
-MORTY = os.environ.get(
-    "NOGGIN_MORTY", os.path.join(_main_checkout(), "docs/references/morty/chelscct-morty-smith/morty-review.blend")
-)
 
 
 worn = skeleton.worn  # what the review shows: Stage 3 wearing every Shell cut from a Sculpt
@@ -214,14 +191,37 @@ def plates(stage):
 placed = morty.placed  # the Morty reference's raw frame is his Sculpt's
 
 
+def reference():
+    """Morty's surfaces, his Sculpt as git holds it (model/morty) in its raw frame (placed() takes it to the
+    documents'): {Motion region: (vertices, faces)}, each face in the region its middle falls in by his cuts, in the
+    head's frame (skin.cuts()): under the collar the torso's; in front of the eyes, inside an eye white its eye's, else
+    under the mouth line the jaw's; the rest the head's, his neck's skin with it, which rides the head (docs/adr/0030).
+    Blender then cuts each along the cuts themselves (blender.py contoured())."""
+    mesh = trimesh.load(os.path.join(stages.REPO, morty.SCULPT), process=False)
+    c = trimesh.transform_points(
+        mesh.triangles_center, np.linalg.inv(stages.align(*stages.DOCS[DOC]["eyes"])) @ placed()
+    )
+    cuts, ahead = skin.cuts(), c[:, 1] < 0
+    region = np.full(len(c), "head", object)
+    region[ahead & skin.inside(c[:, [0, 2]], cuts["mouth"][1])] = "jaw"
+    for side in "LR":
+        region[ahead & skin.inside(c[:, [0, 2]], cuts[f"{side} eye white"][1])] = f"{side} eye"
+    region[skin.inside(c[:, [1, 2]], cuts["collar"][1])] = "torso"
+    out = {}
+    for r in dict.fromkeys(region):
+        part = mesh.submesh([np.flatnonzero(region == r)], append=True)
+        out[r] = (part.vertices, part.faces)
+    return out
+
+
 def _morty(stage):
-    """Morty's place (placed()) and section colours, with one flat cut at the Pedestal's floor. Motion ownership
-    belongs to the editable private reference, never to mechanical height bounds."""
+    """Morty's surfaces (reference()), their place (placed()) and section colours, with one flat cut at the
+    Pedestal's floor."""
     eyes, at = stages.align(*stages.DOCS[DOC]["eyes"]), placed()
     region, box = regions(), pictures.boxes(DOC)
     bare = [n for n, p in stage.parts.items() if stages.stem(p.file) not in (*g.BONES, *skin.SHELLS)]
     return {
-        "blend": MORTY,
+        "surfaces": {r: (v.tolist(), f.tolist()) for r, (v, f) in reference().items()},
         "at": at.tolist(),
         "carriers": CARRIERS,
         "floor": float(min(box[n][0][2] for n in bare if region[n] == "Pedestal")),
@@ -240,7 +240,7 @@ def contours():
 def job(quality="production", before=None):
     """What blender.py needs, JSON-ready: skeleton.job() (the parts, the carving, the finish's numbers at the quality's
     voxel), each part's region, layer, colour, Exploded offset and plate, the motion's horn curves and poses, Morty
-    (None without the local reference) and main's scene for `before`."""
+    and main's scene for `before`."""
     stage = worn()
     out = skeleton.job()
     out["numbers"]["Voxel"] = QUALITY[quality]
@@ -267,7 +267,7 @@ def job(quality="production", before=None):
         "frames": FRAMES,
         "horns": curves,
         "motion": [[f, {n: m.tolist() for n, m in mats.items()}] for f, mats in motion(stage, curves)],
-        "morty": _morty(stages.STAGES[DOC]) if os.path.isfile(MORTY) else None,
+        "morty": _morty(stages.STAGES[DOC]),
         "bed": [BED, PLATE_GAP],
         "before": before,
         "beside": BESIDE,

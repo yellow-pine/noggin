@@ -4,8 +4,8 @@
 
 assemble: on the Skeleton scene, the Scene Mech swapped for the document (model/skeleton/export.py swap), the finish's
 numbers set, the layers made (Mech, Skeleton, Skin and Morty, each in Skull, Mechanism and Pedestal; raw bones to
-helpers), coloured at their alpha: the Skin the Shells cut from the Sculpt and the eyeball caps, Morty the private
-reference, which the scenes step puts out of view among the helpers (the Skin shows his surface). <bone stem>: that
+helpers), coloured at their alpha: the Skin the Shells cut from the Sculpt and the eyeball caps, Morty the Sculpt
+itself (review.reference()), which the scenes step puts out of view among the helpers (the Skin shows his surface). <bone stem>: that
 bone's finish baked into its mesh. scenes: the motion, then the
 Exploded, Print bed and (before) Before and after scenes, linked copies of the same meshes."""
 
@@ -61,67 +61,33 @@ def place(o, part, region, layer):
 
 
 def morty(m):
-    """Private semantic surfaces, painted by Colour group and carried by live parts (the neck's by the head's); fixed
-    body surfaces never key.
-    The editable source stays local and is read without being rewritten."""
-    with bpy.data.libraries.load(m["blend"]) as (src, dst):
-        if "Morty reference" not in src.collections:
-            raise ValueError("review: local Morty needs an editable Morty reference collection with semantic meshes")
-        dst.collections = ["Morty reference"]
-    source = dst.collections[0]
-    objects = [o for o in source.all_objects if o.type == "MESH"]
-    roles = [o.get("reference_region") for o in objects]
-    carriers = m["carriers"]  # skin.MOTION: the one source the Shells ride by too
-    fixed = {r for r, c in carriers.items() if c is None}
-    if not all(r in carriers for r in roles) or len(set(roles)) != len(roles) or not (fixed | {"head"}) <= set(roles):
-        raise ValueError(
-            f"review: Morty needs distinct Motion regions of {sorted(carriers)}, head, neck, shoulders and torso among them"
-        )
-    witnesses = {"witness neck": "neck", "witness L shoulder": "shoulders", "witness R shoulder": "shoulders"}
-    if not witnesses.keys() <= {g.name for o in objects for g in o.vertex_groups}:
-        raise ValueError("review: local Morty needs independent neck and shoulder vertex witnesses")
+    """His Sculpt's surfaces (review.reference()), one a Motion region, painted by Colour group (a slot each, in one
+    order) and carried by live parts (the head's by the gimbal frame); fixed surfaces never key."""
+    carriers, groups = m["carriers"], list(m["colours"])
+    objects = []
+    for role, (verts, faces) in m["surfaces"].items():
+        me = bpy.data.meshes.new(role)
+        me.from_pydata(verts, [], faces)
+        for group in groups:
+            me.materials.append(bpy.data.materials.get(group) or bpy.data.materials.new(group))
+        o = bpy.data.objects.new(role, me)
+        o["reference_region"] = role
+        if carriers[role]:
+            o["carrier"] = carriers[role]
+            if carriers[role] not in JOB_REST:
+                raise ValueError(f"review: Morty's carrier {carriers[role]} is absent from the live model")
+        objects.append(o)
     ratio = min(1.0, MORTY_FACES / max(1, sum(len(o.data.polygons) for o in objects)))
     for o in objects:
-        carrier = carriers[o["reference_region"]]
-        if o.get("carrier", carrier) != carrier:
-            raise ValueError(f"review: Morty's {o['reference_region']} names carrier {o['carrier']}, not {carrier}")
-        if carrier:
-            o["carrier"] = carrier
-        if any(witnesses[g.name] != o["reference_region"] for g in o.vertex_groups if g.name in witnesses):
-            raise ValueError("review: Morty's independent anatomical witness is in the wrong semantic region")
-        if o.get("display_region") not in REGIONS or "part" in o:
-            raise ValueError("review: private reference surfaces need a display_region and must not be print parts")
-        if carrier and carrier not in JOB_REST:
-            raise ValueError(f"review: Morty's carrier {carrier} is absent from the live model")
-        if not o.data.polygons or not o.data.materials:
-            raise ValueError("review: local Morty surfaces need painted meshes")
         for slot in o.material_slots:
-            if not slot.material or slot.material.name not in m["colours"]:
-                raise ValueError("review: local Morty materials must be named by Skin Colour group")
             slot.material.diffuse_color = lin(m["colours"][slot.material.name], JOB["alpha"]["Morty"])
-        world = o.matrix_world.copy()
-        for c in list(o.users_collection):
-            c.objects.unlink(o)
-        bpy.data.collections[f"Morty {o['display_region']}"].objects.link(o)
-        bpy.context.view_layer.update()
-        dg = bpy.context.evaluated_depsgraph_get()
-        o.data = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
-        o.modifiers.clear()
+        bpy.data.collections[f"Morty {'Skull' if carriers[o['reference_region']] else 'Pedestal'}"].objects.link(o)
         if ratio < 1.0:
             dec = o.modifiers.new("Decimate", "DECIMATE")
             dec.ratio = ratio
             with bpy.context.temp_override(object=o, active_object=o):
                 bpy.ops.object.modifier_apply(modifier=dec.name)
-        o.parent = None
-        o.animation_data_clear()
-        o.matrix_world = Matrix.Identity(4)
-        at = Matrix(m["at"]) @ world
-        normals = [n.vector.copy() for n in o.data.corner_normals] if o.data.has_custom_normals else []
-        o.data.transform(at)
-        if normals:
-            # Mesh.transform can change thin faces' normal spaces; retain the authored directions.
-            normal_at = at.to_3x3().inverted().transposed()
-            o.data.normals_split_custom_set([(normal_at @ n).normalized() for n in normals])
+        o.data.transform(Matrix(m["at"]))
         bm = bmesh.new()
         bm.from_mesh(o.data)
         floor = m["floor"]
@@ -136,7 +102,7 @@ def morty(m):
         rim = [e for e in bm.edges if e.is_boundary and all(abs(v.co.z - floor) < 1e-4 for v in e.verts)]
         caps = bmesh.ops.holes_fill(bm, edges=rim)["faces"]
         if any(e.is_boundary for e in rim):
-            raise ValueError("review: Morty's floor cannot be capped; close the local reference's arm/base cuts first")
+            raise ValueError("review: Morty's floor cannot be capped: his Sculpt is open at the base plane")
         if caps:
             clothes = next(i for i, mat in enumerate(o.data.materials) if mat.name == "clothes")
             for f in caps:
@@ -145,7 +111,6 @@ def morty(m):
         bm.free()
         o.color, o.hide_render = (1, 1, 1, JOB["alpha"]["Morty"]), True
     contoured(m, objects)
-    bpy.data.collections.remove(source)
 
 
 VIEWS = {"front": (0, 2), "side": (1, 2)}  # a contour's plane's axes in the head's frame; it sweeps along the third
@@ -308,10 +273,7 @@ def assemble():
     for o in list(bpy.data.collections[export.FINISHED].objects):  # the bare copies: the document wears the worn
         bpy.data.objects.remove(o)
     bpy.data.collections.remove(bpy.data.collections[export.FINISHED])
-    if JOB["morty"]:
-        morty(JOB["morty"])
-    else:
-        print("review: no local sectioned Morty reference (NOGGIN_MORTY); his layer stays empty", flush=True)
+    morty(JOB["morty"])
 
 
 def bake(stem):
@@ -460,8 +422,8 @@ def scenes():
         bpy.data.collections.remove(before)
     for s in bpy.data.scenes:  # each scene's matrix_world, else stale until it is shown
         s.view_layers[0].update()
-    # the private reference: out of view among the helpers (Cansin, 2026-11-27: the Skin's Shells show his surface),
-    # where the motion checks still read its regions and witnesses
+    # Morty: out of view among the helpers (Cansin, 2026-11-27: the Skin's Shells show his surface), where the motion
+    # checks still read its regions
     main.collection.children.unlink(bpy.data.collections["Morty"])
     bpy.data.collections["helpers"].children.link(bpy.data.collections["Morty"])
     for w in bpy.context.window_manager.windows:

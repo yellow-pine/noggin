@@ -254,8 +254,6 @@ horns = [o for o in bpy.data.objects if o.name.startswith("horn ")]
 out["actions"] = sorted({o.animation_data.action.name for o in a.objects if o.animation_data})
 deg = {o.name[5:]: [] for o in horns}
 reference = {}
-reference_witnesses = []
-out["reference_witnesses"] = {}
 for o in bpy.data.collections["Morty"].all_objects:
     if o.get("reference_region"):
         v = np.empty(len(o.data.vertices) * 3)
@@ -263,13 +261,6 @@ for o in bpy.data.collections["Morty"].all_objects:
         v = v.reshape(-1, 3)
         m = np.array(o.matrix_world)
         reference[o.name] = (o, v, v @ m[:3, :3].T + m[:3, 3])
-        for g in o.vertex_groups:
-            if g.name in ("witness neck", "witness L shoulder", "witness R shoulder"):
-                indices = [p.index for p in o.data.vertices if any(x.group == g.index and x.weight > .5 for x in p.groups)]
-                points = v[indices]
-                reference_witnesses.append((g.name, o, points, points @ m[:3, :3].T + m[:3, 3]))
-                out["reference_witnesses"].setdefault(g.name, []).append({"region": o["reference_region"],
-                    "vertices": len(points), "travel": 0.0})
 actors = {o["part"]: o for o in a.objects if o.get("part")}
 shells = {n: (actors[n], np.array(actors[n].matrix_world), c and (actors[c], np.linalg.inv(actors[c].matrix_world)))
           for n, c in SKIN_CARRIERS.items() if n in actors}
@@ -310,11 +301,6 @@ for f in range(a.frame_start, a.frame_end + 2):
             local_now = now @ head_back[:3, :3].T + head_back[:3, 3]
             local_rest = rest @ actor_back["head"][:3, :3].T + actor_back["head"][:3, 3]
             region["own_travel"] = max(region["own_travel"], float(np.linalg.norm(local_now - local_rest, axis=1).max()))
-    for name, o, v, rest in reference_witnesses:
-        m = np.array(o.matrix_world)
-        travel = float(np.linalg.norm(v @ m[:3, :3].T + m[:3, 3] - rest, axis=1).max()) if len(v) else 0.0
-        witness = next(w for w in out["reference_witnesses"][name] if w["region"] == o["reference_region"])
-        witness["travel"] = max(witness["travel"], travel)
 out["horns"] = {h: [min(v), max(v), v[0], v[-1]] for h, v in deg.items()}
 bed, out["plates"] = bpy.data.scenes["Print bed"], {}
 for c in bed.collection.children:
@@ -355,7 +341,7 @@ def test_the_file_opens_on_assembled_beside_exploded_and_print_bed(blend):
 
 def test_each_layer_has_its_regions_at_its_alpha_and_helpers_are_hidden(blend):
     """Mech, Skeleton, Skin and Morty, each in Skull, Mechanism and Pedestal, every object at the layer's alpha;
-    Morty's objects only with the local reference (a fresh clone builds without them), and his layer out of view,
+    Morty's objects his Sculpt's, as git holds it, and his layer out of view,
     among the hidden helpers (Cansin, 2026-11-27): the Skin's Shells show his surface (#850), and the motion checks
     read the reference where it lies."""
     for layer, alpha in review.ALPHA.items():
@@ -363,7 +349,7 @@ def test_each_layer_has_its_regions_at_its_alpha_and_helpers_are_hidden(blend):
         assert sorted(regions) == sorted(f"{layer} {r}" for r in ("Skull", "Mechanism", "Pedestal"))
         assert all(a in ([], [alpha]) for a in regions.values()), (layer, regions)
         assert blend["layer_material_alpha"][layer] in ([], [alpha])
-    assert bool(blend["morty"]) == os.path.isfile(review.MORTY)
+    assert blend["morty"]
     assert blend["hidden"] == ["helpers"]
     assert blend["reference_under"] == ["helpers"] and not blend["reference_seen"]
 
@@ -395,8 +381,6 @@ def test_one_looping_action_sweeps_each_horn_over_its_servos_range(blend):
 
 
 def test_mortys_sections_show_the_default_skin_palette_at_33_percent(blend):
-    if not blend["morty"]:
-        pytest.skip("no local Morty reference")
     assert blend["shading"] == "MATERIAL"
     groups = {"face", "hair", "pupils", "clothes", "eye whites"}
     assert set(blend["skin"]) == groups
@@ -407,35 +391,22 @@ def test_mortys_sections_show_the_default_skin_palette_at_33_percent(blend):
         assert rgba == pytest.approx([*linear, 0.33])
 
 
-def test_the_reference_shoulders_and_torso_stay_fixed_while_the_head_moves_and_the_necks_skin_rides_it(blend):
-    """#969, as Cansin changed it on 2026-11-27 (docs/adr/0030): the neck's skin turns and nods with the head, as one
-    with it; the shoulders and the torso never move. Read at each region's vertices and at its witnesses."""
-    if not blend["morty"]:
-        pytest.skip("no local Morty reference")
+def test_the_reference_torso_stays_fixed_while_the_head_moves_with_the_necks_skin_on_it(blend):
+    """#969, as Cansin changed it on 2026-11-27 (docs/adr/0030): the neck's skin is the head's, above the collar, and
+    turns and nods with it; the torso, his shirt under the collar, shoulders and all, never moves."""
     motion = blend["reference_motion"]
-    assert {"neck", "shoulders", "torso", "head"} <= motion.keys()
-    for name in ("shoulders", "torso"):
-        assert motion[name]["vertices"] >= 3
-        assert motion[name]["travel"] == pytest.approx(0.0, abs=1e-3), name
-    assert motion["head"]["travel"] > 1.0 and motion["neck"]["travel"] > 1.0
-    assert motion["neck"]["vertices"] >= 3 and motion["neck"]["own_travel"] < 1e-3  # none of its own against the head
-    for name, role in {"neck": "neck", "L shoulder": "shoulders", "R shoulder": "shoulders"}.items():
-        witnesses = blend["reference_witnesses"]["witness " + name]
-        assert all(w["region"] == role and w["vertices"] > 0 for w in witnesses), name
-        assert all((w["travel"] > 1.0) if role == "neck" else (w["travel"] < 1e-3) for w in witnesses), name
+    assert set(motion) == {"head", "jaw", "L eye", "R eye", "torso"}
+    assert motion["torso"]["vertices"] > 1000 and motion["torso"]["travel"] == pytest.approx(0.0, abs=1e-3)
+    assert motion["head"]["travel"] > 1.0
 
 
 def test_mortys_bust_stops_at_the_models_flat_floor(blend):
-    if not blend["morty"]:
-        pytest.skip("no local Morty reference")
     low, caps = blend["bust"]
     assert low == pytest.approx(blend["floor"], abs=0.01)
     assert caps > 0
 
 
 def test_the_reference_jaw_and_eyes_follow_their_live_carriers_independently_of_the_head(blend):
-    if not blend["morty"]:
-        pytest.skip("no local Morty reference")
     motion = blend["reference_motion"]
     assert {"head", "jaw", "L eye", "R eye"} <= motion.keys()
     for role in REFERENCE_CARRIERS.keys() & motion.keys():
@@ -444,7 +415,6 @@ def test_the_reference_jaw_and_eyes_follow_their_live_carriers_independently_of_
         assert motion[role]["carrier_error"] < 1e-3, role
     assert motion["head"]["own_travel"] < 1e-3
     assert all(motion[role]["own_travel"] > 1.0 for role in ("jaw", "L eye", "R eye"))
-    assert motion["neck"]["carrier_error"] < 1e-3  # on the head's carrier
 
 
 LIDS = {f"{s} {lid} lid" for s in "LR" for lid in ("upper", "lower")}
@@ -453,8 +423,6 @@ LIDS = {f"{s} {lid} lid" for s in "LR" for lid in ("upper", "lower")}
 def test_mortys_reference_is_cut_along_his_cuts(blend):
     """#992: every Colour group's seam and each eye white's edge lies on the cut it was made along (skin.cuts), so no
     boundary steps along the sculpt's triangles."""
-    if not blend["morty"]:
-        pytest.skip("no local Morty reference")
     seams = blend["seams"]
     assert {"head hairline", "L eye L eye white", "R eye R eye white", "L eye L pupil", "R eye R pupil"} <= seams.keys()
     assert any(k.endswith(" collar") for k in seams)
@@ -465,8 +433,6 @@ def test_each_cut_sits_on_its_own_motion_region(blend):
     """#992, #969: each eye is its dome alone, all eye white but its pupil; the shirt is on the fixed body alone and the
     jaw under the mouth line in the face's colour; no surface is a lid's (Cansin, 2026-11-27: the lids are the
     mechanism's covers, the reference has no lid ring)."""
-    if not blend["morty"]:
-        pytest.skip("no local Morty reference")
     sections = blend["sections"]
     assert not LIDS & sections.keys()
 
@@ -475,7 +441,7 @@ def test_each_cut_sits_on_its_own_motion_region(blend):
 
     assert where("pupils") == where("eye whites") == {"L eye", "R eye"}
     assert all(set(sections[f"{s} eye"]) == {"pupils", "eye whites"} for s in "LR")
-    assert where("clothes") <= {"neck", "shoulders", "torso"}
+    assert where("clothes") == {"torso"}
     assert set(sections["torso"]) == {"clothes"}  # under the collar the shirt, behind the hairline's end too
     assert set(sections["jaw"]) == {"face"}
 
@@ -554,45 +520,17 @@ def test_every_printed_piece_lies_on_a_plate(blend):
     assert n == len(review.plates(review.worn())) == len(review.plates(STAGE)) + len(SHELLS)
 
 
-NORMAL_REFERENCE = """
+FLOOR_REFERENCE = """
 import bpy, json, math, runpy, sys
 from pathlib import Path
-from mathutils import Matrix, Vector
+from mathutils import Matrix
 folder=Path(FOLDER)
 identity=Matrix.Identity(4)
-at=Matrix.Diagonal((7.13, 3.17 if NONUNIFORM else 7.13, 7.13, 1.0))
-if NONUNIFORM: at=Matrix.Rotation(.4, 4, 'Z') @ at
+at=Matrix.Diagonal((7.13, 7.13, 7.13, 1.0))
 at.translation=(-1200,5000,-600)
-normal=Vector((0,-.3,math.sqrt(.91)))
-reference=bpy.data.collections.new('Morty reference')
-for role in ('head','neck','shoulders','torso'):
-    if role=='head':
-        mesh=bpy.data.meshes.new(role)
-        mesh.from_pydata([(100,200,300),(101,200,300),(100.5,200.00002,300.00003)],[],[(0,1,2)])
-        mesh.polygons[0].use_smooth=True
-        for edge in mesh.edges: edge.use_edge_sharp=True
-        mesh.normals_split_custom_set([normal]*3)
-        mesh.attributes.new('authored face','INT','FACE').data[0].value=17
-    else:
-        bpy.ops.mesh.primitive_cube_add(size=1,location=(100,200,300 if role=='torso' else 302))
-        cube=bpy.context.object
-        bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
-        mesh=cube.data.copy()
-        bpy.data.objects.remove(cube,do_unlink=True)
-    for group in (('clothes','face') if role=='torso' else ('face','clothes')):  # every slot the contours paint it
-        mesh.materials.append(bpy.data.materials.get(group) or bpy.data.materials.new(group))
-    obj=bpy.data.objects.new(role,mesh)
-    obj['reference_region']=role
-    obj['display_region']='Pedestal' if role=='torso' else 'Mechanism' if role=='neck' else 'Skull'
-    if role=='head': obj['carrier']='carrier:1'  # the one CARRIERS names, which it must agree with
-    for witness in {'neck':['witness neck'],'shoulders':['witness L shoulder','witness R shoulder']}.get(role,[]):
-        obj.vertex_groups.new(name=witness).add([0],1,'REPLACE')
-    reference.objects.link(obj)
-source=folder/'reference.blend'
-bpy.data.libraries.write(str(source),{reference},compress=True)
-for obj in list(reference.objects): bpy.data.objects.remove(obj,do_unlink=True)
-bpy.data.collections.remove(reference)
-bpy.data.orphans_purge(do_recursive=True)
+corners=[(x,y,z) for x in (-.5,.5) for y in (-.5,.5) for z in (-.5,.5)]
+quads=[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)]
+surfaces={role:[[(100+x,200+y,z+w) for x,y,w in corners],quads] for role,z in (('head',302),('torso',300))}
 bpy.ops.mesh.primitive_cube_add(size=1)
 cube=bpy.context.object
 bpy.ops.wm.stl_export(filepath=str(folder/'marker.stl'),export_selected_objects=True)
@@ -612,9 +550,9 @@ job={'files':{'carrier:1':str(folder/'marker.stl')},'bones':{},'frame':[0,0,0],
               'worn skull:1':{'region':'Skull','layer':'Skeleton','colour':'#FFFFFF'}},
      'alpha':{'Mech':1,'Skeleton':.69,'Morty':.33},
      'motion':[[1,{'carrier:1':list(identity)}]],
-     'morty':{'blend':str(source),'at':list(at),'floor':1538,
+     'morty':{'surfaces':surfaces,'at':list(at),'floor':1538,
               'colours':{'face':'#F7CED7','clothes':'#FFFFFF'},
-              'carriers':{'head':'carrier:1','neck':None,'shoulders':None,'torso':None},
+              'carriers':{'head':'carrier:1','torso':None},
               'head':list(identity),'contours':CONTOURS}}
 job_path=folder/'job.json'
 job_path.write_text(json.dumps(job,default=list))
@@ -624,40 +562,32 @@ runpy.run_path(SCRIPT,run_name='__main__')
 bpy.ops.wm.open_mainfile(filepath=str(output),load_ui=False)
 head=next(o for o in bpy.data.objects if o.get('reference_region')=='head')
 torso=next(o for o in bpy.data.objects if o.get('reference_region')=='torso')
-expected=(at.to_3x3().inverted().transposed() @ normal).normalized()
-result={'normal_dot':min(n.vector.dot(expected) for n in head.data.corner_normals),
-        'finite':all(math.isfinite(c) for v in head.data.vertices for c in v.co),
-        'vertices':len(head.data.vertices),'faces':[list(p.vertices) for p in head.data.polygons],
-        'attribute':head.data.attributes['authored face'].data[0].value,
-        'material':head.data.materials[head.data.polygons[0].material_index].name,
-        'custom_normals':head.data.has_custom_normals,
-        'ordinary_profile_custom_normals':torso.data.has_custom_normals,
+result={'finite':all(math.isfinite(c) for v in head.data.vertices for c in v.co),
+        'head':min(v.co.z for v in head.data.vertices),'carrier':head.get('carrier'),
         'floor':min(v.co.z for v in torso.data.vertices),
         'caps':sum(all(abs(torso.data.vertices[i].co.z-1538)<.001 for i in p.vertices)
                    for p in torso.data.polygons)}
-print('NORMALS '+json.dumps(result),flush=True)
+print('FLOOR '+json.dumps(result),flush=True)
 print('review: done',flush=True)
 """
 
 
 @pytest.mark.bones
-@pytest.mark.parametrize("nonuniform", [False, True])
-def test_saved_reference_preserves_authored_normals_and_still_cuts_the_floor(tmp_path, nonuniform):
-    """A public thin triangle with authored normals; no private reference or generated model parts needed."""
+def test_mortys_surfaces_are_placed_carried_and_cut_at_the_floor(tmp_path):
+    """Two boxes for a head and a torso, through the assemble step alone: each is placed (`at`), the head names its
+    carrier, and the torso is cut at the floor and capped there; no generated model parts needed."""
     if not shutil.which(review.skeleton.BLENDER):
         pytest.skip(f"no Blender found at {review.skeleton.BLENDER}")
-    prefix = f"FOLDER={str(tmp_path)!r}\nSCRIPT={review.SCRIPT!r}\nNONUNIFORM={nonuniform!r}\n"
+    prefix = f"FOLDER={str(tmp_path)!r}\nSCRIPT={review.SCRIPT!r}\n"
     prefix += f"CONTOURS={review.contours()!r}\n"
     script = tmp_path / "reference.py"
-    script.write_text(prefix + NORMAL_REFERENCE)
+    script.write_text(prefix + FLOOR_REFERENCE)
     held = review.lock(review.SLOT, wait=True)
     try:
         log = review._blender(["--python-exit-code", "1", "-P", str(script)])
     finally:
         held.close()
-    actual = json.loads(next(line.removeprefix("NORMALS ") for line in log.splitlines() if line.startswith("NORMALS ")))
-    assert actual["normal_dot"] > 0.9999
-    assert actual["finite"] and actual["vertices"] == 3 and actual["faces"] == [[0, 1, 2]]
-    assert actual["attribute"] == 17 and actual["material"] == "face" and actual["custom_normals"]
-    assert not actual["ordinary_profile_custom_normals"]
+    actual = json.loads(next(line.removeprefix("FLOOR ") for line in log.splitlines() if line.startswith("FLOOR ")))
+    assert actual["finite"] and actual["carrier"] == "carrier:1"
+    assert actual["head"] == pytest.approx(-600 + 7.13 * 301.5, abs=0.01)  # placed whole, above the floor
     assert actual["floor"] == pytest.approx(1538, abs=0.001) and actual["caps"] > 0
