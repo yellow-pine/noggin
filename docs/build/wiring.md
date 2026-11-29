@@ -34,7 +34,8 @@ the tilt and the jaw, from a calibration of their own.*
 - The USB-C port (an Adafruit 4090 sink breakout, 5.1 kΩ on each CC pin) is low on the Torso's back, behind its
   opening in his shirt. Its VBUS and GND go to the power-path board's input and, with its D+ and D− as a twisted
   pair, up the neck cable to the hub's `USBHOST` holes (GND, D−, D+, 5V), which take the place of the hub's own
-  socket (docs/research/2026-11-29-usb-c-port-in-the-base.md). That 5V hole is past the hub's polyfuse, so nothing
+  socket (docs/research/2026-11-29-usb-c-port-in-the-base.md). The pair is unshielded, not the USB 2.0 spec's
+  cable, inferred to carry full speed over its 30 cm. That 5V hole is past the hub's polyfuse, so nothing
   fuses the port's VBUS (inferred).
 - USB-C on a Core powers only that Core, not the servos.
 - Servos stay powered at rest: released, the lids and eyes fall under gravity.

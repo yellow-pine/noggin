@@ -325,8 +325,8 @@ def _hold(head, servo_deg):
 
 
 def tilt_bend(deg):
-    """The gentlest bend, mm, the neck cable's leads can take from the neck tube's bore up into the nod plate's with the head
-    tilted `deg` (#1075): their bundle loose in both bores (WIRE_R), free between the tube's top and the plate's
+    """The gentlest bend, mm, the neck cable's leads can take from the neck tube's bore up into the nod plate's with the
+    head tilted `deg` (#1075): their bundle loose in both bores (WIRE_R), free between the tube's top and the plate's
     underside. The path is y over z in the Mech's middle plane, kept inside each bore by the bundle's play, its second
     derivative made as small as it goes (a linear programme); a path's curvature is no more than that, so the true
     bend is no tighter."""

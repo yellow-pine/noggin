@@ -62,9 +62,11 @@ no screws for them.
 Also needed, which the model doesn't count as parts:
 
 - From Stage 2: a Y lead from the switch board to both Shields, and the neck cable up the neck from the Torso to the
-  head: four 22 AWG conductors (the switch board's output pair to the Y lead, the USB-C port's VBUS and GND to the
-  hub's `USBHOST` holes) and a twisted pair of 28 or 30 AWG for the port's D+ and D− to the same holes, about 30 cm
-  each; two short 22 AWG leads from the port's VBUS and GND to the power-path board's input. No balance spring: the tilt's reduction four-bar lets its servo hold the head (#978).
+  head: four 22 AWG conductors (the switch board's output pair to the Y lead, the USB-C port's VBUS and GND to the hub's
+  `USBHOST` holes) and a twisted pair of 28 or 30 AWG for the port's D+ and D− to the same holes, about 30 cm each
+  (unshielded, so not the USB 2.0 spec's cable: inferred to carry the Cores' full speed over 30 cm); two short 22 AWG
+  leads from the port's VBUS and GND to the power-path board's input. No balance spring: the tilt's reduction four-bar
+  lets its servo hold the head (#978).
 - A USB-C charger or laptop port advertising 3 A. *Upcoming (#971): a TUSB320 input-limit detector for lower-current
   sources ([Stage 2](stage-2.md#wiring)).*
 - For a Skin: 4x2 mm N52 magnet discs, two per Seat ([Themes](../face-design.md#seats-and-magnets)): four for the

@@ -2,15 +2,15 @@
 draws the parts from them, model/stages.py places them and the boards), what the sim report reads (sway(), leads())
 and the ranking of their reports (rank()); model/candidates.py reports their figures.
 
-Frame: the head's (model/neck.py), z up, -y forward. In each the base is the Torso (#685, #879, GLOSSARY): a ribcage
-of primitives inside his shirt on a floor plate, its foot, and its lid over a storey on it, which the neck socket
-stands on. In the storey lie the pack, across x in front, the power-path board (power_board(), #858) across his chest
-behind it, and behind that the switch board standing, which switches the pack, its lever back (switch_board(), #828),
-and at the back the USB-C port, the Mech's one (port_board(), #1014). The head carries the rest: both Cores, each
-plugged in under its Shield, lying flat on the cranium tray in the realistic skull's cranium, and the USB-C hub low at
-the back of the skull base, its upstream the port's, up the neck cable (cranium(), #858). The neck cable runs up the
-neck tube to the head, every servo's lead to the Shields (leads(); #51's wiring rules). Nothing but the mechanism and the boards ride the
-head under its skull and Skin, every part of them at least a Shell's wall and its clearance under Morty's skin, his
+Frame: the head's (model/neck.py), z up, -y forward. In each the base is the Torso (#685, #879, GLOSSARY): a ribcage of
+primitives inside his shirt on a floor plate, its foot, and its lid over a storey on it, which the neck socket stands
+on. In the storey lie the pack, across x in front, the power-path board (power_board(), #858) across his chest behind
+it, and behind that the switch board standing, which switches the pack, its lever back (switch_board(), #828), and at
+the back the USB-C port, the Mech's one (port_board(), #1014). The head carries the rest: both Cores, each plugged in
+under its Shield, lying flat on the cranium tray in the realistic skull's cranium, and the USB-C hub low at the back of
+the skull base, its upstream the port's, up the neck cable (cranium(), #858). The neck cable runs up the neck tube to
+the head, every servo's lead to the Shields (leads(); #51's wiring rules). Nothing but the mechanism and the boards ride
+the head under its skull and Skin, every part of them at least a Shell's wall and its clearance under Morty's skin, his
 Sculpt's surface (docs/adr/0027; model/review/test_hidden.py, test_nape.py and test_head.py hold it, #1089), in one
 variant since Cansin picked it (#712; the ranking stays for the next):
 - Back, mech-back: the eye gimbal on the head mount, the jaw at the realistic skull's condyles, nothing over the
@@ -96,21 +96,21 @@ LIGHT_X = -16.0
 # the USB-C port (#1014; #893's third round: the Mech's one port, in the Torso, low on his back): its board lying flat
 # on a riser on the foot, its receptacle's mouth back behind its opening in his shirt (model/skin.py OPENINGS), the
 # mouth's middle at the opening's: the board's back edge (PORT_Y) as far back as keeps its corners a Shell's wall and
-# its clearance under his skin (model/review/test_torso.py), its underside (PORT_Z) so the receptacle's middle is at
-# the opening's height (its 10 mm over the base plane is skin.OPENING_Z's, which reads this module). Its VBUS charges the pack through the power-path board, and its USB lead runs up the neck
-# cable to the hub (leads()). Pushed in from behind between the posts, the shirt's back half off, against the riser's
-# stop, and glued (inferred)
+# its clearance under his skin (model/review/test_torso.py), its underside (PORT_Z) so the receptacle's middle is at the
+# opening's height (its 10 mm over the base plane is skin.OPENING_Z's, which reads this module). Its VBUS charges the
+# pack through the power-path board, and its USB lead runs up the neck cable to the hub (leads()). Pushed in from behind
+# between the posts, the shirt's back half off, against the riser's stop, and glued (inferred)
 PORT_Y = 127.1
 PORT_Z = FOOT_Z + 10.0 - (envelopes.PORT["usb"][2][0] + envelopes.PORT["usb"][2][1]) / 2
 PORT_LENGTH = 13.97  # the board's, its pads' edge to its mouth's: model/envelopes.py port's (model/test_base.py)
-# the realistic skull's cranium (#858; model/skeleton): the cranium tray's plate over the eyes' drives (TRAY_Z),
-# its legs down to the gimbal frame's plate behind the bail (LEG_X, LEG_Y); on it the Cores lying flat, each under its
+# the realistic skull's cranium (#858; model/skeleton): the cranium tray's plate over the eyes' drives (TRAY_Z), its
+# legs down to the gimbal frame's plate behind the bail (LEG_X, LEG_Y); on it the Cores lying flat, each under its
 # Shield, their USB-C ends back toward the hub (their middles' x, and y); the hub on the tray's riser on the plate, its
 # socket's end back at the skull base (HUB_X, its back end HUB_Y, its underside HUB_Z), the neck cable's USB lead on its
-# upstream's header holes at its other end (#1014; docs/research/2026-11-29-usb-c-port-in-the-base.md 1), beside the pitch bar
-# and over the head mount's rear L screw; the bulk capacitor lying across x on the tray behind the Cores (CAP_Y); the
-# hub's back end and the capacitor's top where #921 set them; every
-# number inferred, held inside the skull by model/test_base.py
+# upstream's header holes at its other end (#1014; docs/research/2026-11-29-usb-c-port-in-the-base.md 1), beside the
+# pitch bar and over the head mount's rear L screw; the bulk capacitor lying across x on the tray behind the Cores
+# (CAP_Y); the hub's back end and the capacitor's top where #921 set them; every number inferred, held inside the skull
+# by model/test_base.py
 TRAY_Z, LEG_X, LEG_Y = (30.0, 33.0), (44.0, 48.0), (81.0, 87.0)  # #978: outside the lower standard case's pan sweep
 TRAY_X = (-30.5, 30.5)  # the plate under the Cores; at the back behind the bail it widens to the legs
 CORES_AT = ((-16.0, 16.0), 50.0)
