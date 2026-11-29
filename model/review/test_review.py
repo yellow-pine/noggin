@@ -14,7 +14,7 @@ import pytest
 import trimesh
 
 from model import geometry as g
-from model import review, skeleton, skin, stages
+from model import gimbal, review, skeleton, skin, stages
 from scripts import heavy
 
 STAGE = stages.STAGES[review.DOC]
@@ -489,35 +489,48 @@ def test_each_reference_carrier_moves_where_the_document_poses_it(blend):
             np.testing.assert_allclose(m, poses[f][part], atol=1e-3, err_msg=f"{part} at frame {f}")
 
 
+def _turn(m, axis):
+    """m's signed turn about the unit `axis`, deg."""
+    r = m[:3, :3]
+    v = [r[2, 1] - r[1, 2], r[0, 2] - r[2, 0], r[1, 0] - r[0, 1]]
+    return np.degrees(np.arctan2(np.dot(v, axis) / 2, (np.trace(r) - 1) / 2))
+
+
 def test_each_lid_drive_moves_as_one_linkage_on_every_frame(blend):
-    """#1130: on every frame, keyed or between keys, each lid horn turns inside its servo's range and its lid bar, lid
-    link and both lids stand where stages.pose puts them for that turn (a key's quaternion of the wrong sign spun the
-    L lid horn to 130 deg between keys while its lids read 52), and over the loop it reaches both ends: shut and wide."""
+    """#1130, read in the file on every frame: each pin of an eye's lid drive joins its two parts (the horn, the upper
+    and the lower lid on their pivots in the frame, the lid bar on the horn and the upper lid, the lid link on the horn
+    and the lower lid), so no part leaves another and every link keeps its length; the lids turn opposite ways, toward
+    each other; each lid horn stays inside its servo's range and reaches both ends, shut and wide."""
     world = {n: np.array(m) for n, m in blend["lids"].items()}  # frame 1 is rest
-    head = [world[FRAME][0] @ np.linalg.inv(f) for f in world[FRAME]]  # each frame back onto the frame at rest
+    into = world[FRAME][0] @ np.linalg.inv(STAGE.parts[FRAME].matrix)  # the document's world onto the file's
     bad = []
-    for s, names in DRIVES.items():
-        horn = STAGE.horns[f"{s} lid horn"]
+    for s in DRIVES:
+        horn, x = STAGE.horns[f"{s} lid horn"], gimbal.EYE[s][0]
         axis, (lo, hi) = horn.frame[:3, :3] @ horn.pivot["axis"], horn.limits
-        rest, turns = {n: STAGE.parts[n].matrix for n in names}, []
-        for i, back in enumerate(head):
-            moved = {n: back @ world[n][i] @ np.linalg.inv(world[n][0]) for n in names}
-            r = moved[names[0]][:3, :3]
-            v = [r[2, 1] - r[1, 2], r[0, 2] - r[2, 0], r[1, 0] - r[0, 1]]
-            deg = np.degrees(np.arctan2(np.dot(v, axis) / 2, (np.trace(r) - 1) / 2))  # signed, about its pivot
+        hole = np.add(gimbal.LID_HORN, gimbal.LID_PIN)
+        pins = [  # (part, part, (y, z) of the pin in the eyes' frame)
+            (FRAME, "lid horn", gimbal.LID_HORN),
+            ("lid horn", "lid bar", hole),
+            ("lid bar", "upper lid", gimbal.LID_PIN),
+            (FRAME, "upper lid", (0, 0)),
+            ("lid horn", "lid link", gimbal.LINK_PIN),
+            ("lid link", "lower lid", gimbal.LOWER_PIN),
+            (FRAME, "lower lid", (0, 0)),
+        ]
+        turns = []
+        for i in range(len(world[FRAME])):
+            name = {n: n if n == FRAME else f"{s} {n}:1" for _, n, _ in pins} | {FRAME: FRAME}
+            part = {n: world[f][i] @ np.linalg.inv(world[f][0]) for n, f in name.items()}  # each one's move from rest
+            for a, b, yz in pins:
+                at = into @ horn.frame @ [x, *yz, 1]
+                gap = np.linalg.norm((part[a] @ at - part[b] @ at)[:3])
+                if gap > 0.05:
+                    bad.append(f"frame {i + 1}: {s} {b} {gap:.2f} mm off {a} at its pin")
+            back = np.linalg.inv(part[FRAME])  # each turn on the frame
+            deg, upper, lower = (_turn(back @ part[n], axis) for n in ("lid horn", "upper lid", "lower lid"))
             turns.append(deg)
-            if not lo - 0.5 <= deg <= hi + 0.5:
-                bad.append(f"frame {i + 1}: {s} lid horn at {deg:.1f} deg")
-                continue
-            posed = stages.pose(STAGE, f"{s} lid horn", deg).parts
-            for n in names:
-                want = posed[n] @ np.linalg.inv(rest[n])
-                off = np.degrees(np.arccos(np.clip((np.trace(want[:3, :3].T @ moved[n][:3, :3]) - 1) / 2, -1, 1)))
-                at = [*rest[n][:3, 3], 1]  # the part's own origin
-                gap = np.linalg.norm((moved[n] @ at - want @ at)[:3])
-                # 1 mm: between keys a part's place is interpolated on the chord of its arc (0.53 mm at most, 27 deg)
-                if off > 1.0 or gap > 1.0:
-                    bad.append(f"frame {i + 1}: {n} {off:.2f} deg, {gap:.2f} mm off its horn's {deg:.1f} deg")
+            if min(abs(upper), abs(lower)) > 0.1 and upper * lower > 0:
+                bad.append(f"frame {i + 1}: {s} lids both turn {np.sign(upper):+.0f}, not toward each other")
         if not (min(turns), max(turns)) == pytest.approx((lo, hi), abs=0.5):
             bad.append(f"{s} lid horn turns {min(turns):.1f} to {max(turns):.1f} deg, not {lo} to {hi}")
     assert not bad, bad[:10]
