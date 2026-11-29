@@ -25,6 +25,9 @@ from model import stages
 SCENE, EXPORT = "model/skeleton/skeleton.blend", "model/skeleton/export.py"
 BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")
 DOC = "mech-back"  # the realistic document the bones are carved for
+# where the Skeleton scene stands the head's origin: its bones are drawn in the document's frame as it was before
+# #879 lowered the base plane 24 mm, so job() hands the Finish every place in the scene's frame, not the document's
+HEAD_AT = (0.0, -150.0, 177.0)
 # the bones as the Finish leaves them for a document that wears Morty's Shells (worn()), which `just ours`
 # writes beside the document's own while no document wears them (g.SKINS), so its tests read what the Shells' carve
 # does to a bone. Under model/build/ours: CI's parts cache carries them from Convex, the job with Blender (#1122)
@@ -126,8 +129,8 @@ def seat(s):
 
 def job(stage=None):
     """What export.py needs, JSON-ready, for `stage` (DOC's own unless given: a document that wears more, as
-    review.worn() wears every Shell): the head's frame in the document; each cutting part's STL; for each bone, the
-    places (4x4, the document's frame) of every part as the bone sees it over every pose, sorted into what rides it
+    review.worn() wears every Shell): the head's frame in the Skeleton scene (HEAD_AT); each cutting part's STL; for each
+    bone, the places (4x4, the scene's frame) of every part as the bone sees it over every pose, sorted into what rides it
     (one place), what moves against it and the Shells (cut from the worn copy alone); the skull's openings (head's
     frame: each orbit a ball, cut off at y `back` where one is given, and each belt a box), its cap (CAP: which
     Finish it is cut off, the seam, and each Seat's boss, pocket, balls and grooves, head's frame), the Skin's Seats
@@ -136,6 +139,7 @@ def job(stage=None):
     from model.skeleton import fit  # here: fit reads this module's numbers
 
     stage = stage or stages.STAGES[DOC]
+    scene = stages.translate(np.subtract(HEAD_AT, stages.DOCS[DOC]["eyes"][0]))  # the document's frame to the scene's
     rest = {n: p.matrix for n, p in stage.parts.items()}
     files = {n: p.file for n, p in stage.parts.items() if stages.stem(p.file) not in g.BONES}
     shells = {n for n in files if stages.stem(files[n]) in sk.SHELLS}
@@ -146,7 +150,7 @@ def job(stage=None):
         for pose in every:
             back = rest[carrier] @ np.linalg.inv(pose[carrier])  # the document as the bone sees it there
             for n in files:
-                at = back @ pose[n]
+                at = scene @ back @ pose[n]
                 places = seen.setdefault(n, [])
                 if not any(np.allclose(at, q, atol=1e-6) for q in places):
                     places.append(at)
@@ -156,14 +160,14 @@ def job(stage=None):
             sorted_[kind] += [[n, at.tolist()] for at in places]
         way, far = OFF.get(bone, ((0.0, 0.0, 0.0), 0.0))
         for mm in np.arange(OFF_STEP, far + OFF_STEP / 2, OFF_STEP):  # the bone that far on its way off
-            at = rest[carrier].copy()
+            at = scene @ rest[carrier]
             at[:3, 3] -= mm * np.array(way)
             sorted_["rigid"].append([carrier, at.tolist()])
         bones[bone] = sorted_
     return {
-        "frame": list(stages.DOCS[DOC]["eyes"][0]),
+        "frame": list(HEAD_AT),
         "files": files,
-        "rest": {n: rest[n].tolist() for n in files},
+        "rest": {n: (scene @ rest[n]).tolist() for n in files},
         "bones": bones,
         "worn": g.WORN,
         "orbits": [

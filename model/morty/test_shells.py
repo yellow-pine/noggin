@@ -357,7 +357,8 @@ def test_each_shell_in_bone_comes_off_straight(piece):
                 if t and name in carriers:
                     off[name] = min(off.get(name, 3.0), gap)
     free = {name: gap for name, gap in near.items() if name not in carriers}
-    assert far > 50 and min(free.values())[0] > gm.LID_CLEAR_MM, sorted(free.items(), key=lambda kv: kv[1])[:5]
+    # far: past every part, at least the 41.8 mm the chin travels past the Torso as the tilt swings it (#879)
+    assert far > 40 and min(free.values())[0] > gm.LID_CLEAR_MM, sorted(free.items(), key=lambda kv: kv[1])[:5]
     assert carriers and min(off[name] for name in carriers) > skeleton.SEAT_ROOM - 0.1, off
     for bone in ("worn skull", "worn calvaria"):  # the skull as a Skin wears it, and its cap (#874)
         assert near.get(bone, (3.0, 0.0))[1] == 0.0, (bone, near[bone])
