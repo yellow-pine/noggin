@@ -105,6 +105,7 @@ TOUCH = {
             ("torso:1", "pack:1"),
             ("torso:1", "switch board:1"),
             ("torso:1", "power-path board:1"),
+            ("torso:1", "USB-C port:1"),  # on its riser, against its stop (#1014)
             (
                 "torso:1",
                 "ballast:1",

@@ -20,6 +20,7 @@ GREYS = {
     "battery": "#9A9EA3",
     "hub": "#3A3D42",
     "power": "#55595E",
+    "port": "#3A3D42",
     "capacitor": "#7E8287",
     "ballast": "#55595E",
     "standard servo": "#7E8287",

@@ -252,11 +252,11 @@ def test_each_flexing_span_bends_no_tighter_than_ten_lead_diameters(report):
 def test_the_pan_span_bends_in_an_s_and_the_tilt_span_runs_through_the_bores(report):
     """Pan: clamps 30 mm apart along z at 18 mm from the axis, the yoke's swung 45 deg: 36 sin 22.5 = 13.78 mm across,
     two arcs of (15^2 + 6.89^2) / 13.78 = 19.78 mm. Tilt (#1075): the leads leave the neck tube's bore for the nod
-    plate's, 2 mm of play in each, so they bend most with the face up 20 deg, and gently; with no play at all (a bore
+    plate's, 1.6 mm of play in each for their six (#1014), so they bend most with the face up 20 deg, and gently; with no play at all (a bore
     the bundle fills) the same path could not be made at 16 mm, so the bores stay WIRE_R wide."""
     assert report["spans"]["pan"]["bend_mm"] == pytest.approx(19.78, abs=0.01)
     assert report["spans"]["tilt"]["bend_mm"] == pytest.approx(neck.tilt_bend(-20.0), abs=0.01)
-    assert 100 < neck.tilt_bend(-20.0) < neck.tilt_bend(-10.0)
+    assert 60 < neck.tilt_bend(-20.0) < neck.tilt_bend(-10.0)
     assert neck.TUBE[1] == neck.WIRE_R
 
 

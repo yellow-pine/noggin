@@ -62,6 +62,7 @@ SEATS = {
     "battery": g.Z,
     "power": g.Z,
     "hub": g.Z,
+    "port": g.Y,  # back out between the posts, off its riser's stop (#1014)
     "capacitor": g.Z,
     "ballast": g.Z,
     "torso lid": g.Z,

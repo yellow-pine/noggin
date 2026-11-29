@@ -314,6 +314,7 @@ HARDWARE = {
     "battery": "battery pack",
     "horn": "servo horn",
     "hub": "USB-C hub",
+    "port": "USB-C port",
     "power": "power-path board",
     "capacitor": "bulk capacitor",
     "ballast": "steel shot ballast",

@@ -30,7 +30,13 @@ the tilt and the jaw, from a calibration of their own.*
   inputs, a 470 µF capacitor across it where it enters them.
 - Shield spec: 7.4 to 12.6 V. A single 3.7 V cell is below spec; a 2S pack (two 14500 cells in series, 7.4 V
   800 mAh) is the minimum. Neither the Core nor the Shield charges it: the power-path board in the Torso does, from
-  the head's USB-C (docs/research/2026-11-03-usb-c-power.md 7).
+  the USB-C port beside it (docs/research/2026-11-03-usb-c-power.md 7).
+- The USB-C port (an Adafruit 4090 sink breakout, 5.1 kΩ on each CC pin) is low on the Torso's back, behind its
+  opening in his shirt. Its VBUS and GND go to the power-path board's input and, with its D+ and D− as a twisted
+  pair, up the neck cable to the hub's `USBHOST` holes (GND, D−, D+, 5V), which take the place of the hub's own
+  socket (docs/research/2026-11-29-usb-c-port-in-the-base.md). The pair is unshielded, not the USB 2.0 spec's
+  cable, inferred to carry full speed over its 30 cm. That 5V hole is past the hub's polyfuse, so nothing
+  fuses the port's VBUS (inferred).
 - USB-C on a Core powers only that Core, not the servos.
 - Servos stay powered at rest: released, the lids and eyes fall under gravity.
 
@@ -39,9 +45,9 @@ the tilt and the jaw, from a calibration of their own.*
 The neck Core sits on its own Shield in the head, at +x beside the eyes Core: port 1 tilt, 2 mouth, 3 pan. Both
 Cores join the Wi-Fi and are addressed directly (ADR 0005; radio facts in docs/research/2026-10-31-radio.md), each
 antenna 15 mm clear of the Shells, servos, magnets, pack and leads where the build allows. Both lie flat
-in the cranium, their USB-C ends back to the hub, whose port at the back of the skull base takes a laptop's cable
+in the cranium, their USB-C ends back to the hub. The USB-C port low on the Torso's back takes a laptop's cable
 (power, flashing, and the USB fallback, which reaches the eyes Core alone) or a USB-C charger (power alone), which
-charges the pack through the power-path board in the Torso: check the Wi-Fi link there, inside the skull, on the
+charges the pack through the power-path board beside it: check the Wi-Fi link there, inside the skull, on the
 built Mech. Use a USB-C source advertising 3 A until the input-limit detector is built and checked.
 *Upcoming (#971): source-following input limits ([Stage 2](stage-2.md#wiring)).* Both Shields
 run off the one pack and switch board through a Y lead
