@@ -9,6 +9,7 @@ own process before the model reads them: CadQuery's OCCT threads must not be run
 
 import functools
 import os
+import shutil
 import sys
 
 import cadquery as cq
@@ -70,11 +71,13 @@ if __name__ == "__main__":
         print(f"{sum(map(len, geometry.SHELLS.values()))} Shells in {os.path.relpath(stages.OURS, stages.REPO)}")
         if skeleton.blender():
             skeleton.finish()  # round the parts just written
-            print(f"{len(geometry.BONES)} bones in {os.path.relpath(stages.OURS, stages.REPO)}")
+            skeleton.finish(skeleton.WEARING, skeleton.worn())  # and for a document that wears the Shells (#1122)
+            print(f"{len(geometry.BONES)} bones in {os.path.relpath(stages.OURS, stages.REPO)}, and worn in wearing/")
         else:  # a stale bone would pass the tests that should skip
             for stem in geometry.BONES:
                 if os.path.exists(stages.stl(stem)):
                     os.remove(stages.stl(stem))
+            shutil.rmtree(skeleton.WEARING, ignore_errors=True)
             print(f"no Blender at {skeleton.BLENDER}: the bones are left unfinished, CI finishes them")
     elif what == "stl":
         write(os.path.join(BUILD, "stl"), PRINTS, ".stl", printable)

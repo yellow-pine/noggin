@@ -27,7 +27,6 @@ reference.
 """
 
 import fcntl
-import functools
 import json
 import os
 import subprocess
@@ -83,23 +82,12 @@ MORTY = os.environ.get(
 )
 
 
-def _frames():
-    """The review's document's sub-assemblies: Stage 3's, and every Skin's Shells (g.SHELLS) in the head's frame."""
-    doc = stages.DOCS[DOC]
-    return dict.fromkeys(g.SHELLS, doc["eyes"]) | doc
-
-
-@functools.cache
-def worn():
-    """The Stage 3 document wearing every Shell cut from a Sculpt, each on what carries its Motion region
-    (stages.skin_sub): what the review shows, the newest Skin whether a document wears it yet or not (g.SKINS, #850:
-    the gates that hold a worn Shell are the documents')."""
-    return stages.assemble(DOC, _frames())
+worn = skeleton.worn  # what the review shows: Stage 3 wearing every Shell cut from a Sculpt
 
 
 def regions():
     """{part: Skull, Mechanism or Pedestal}: its sub-assembly's region, a rider its carrier's (stages.RIDES)."""
-    owner = {n: s for s in _frames() for n in stages.SUBS[s]().parts}
+    owner = {n: s for s in skeleton.frames() for n in stages.SUBS[s]().parts}
     for n, carrier in stages.RIDES.items():
         if n in owner and carrier in owner:
             owner[n] = owner[carrier]

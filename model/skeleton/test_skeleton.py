@@ -2,7 +2,6 @@
 0025): on the Mech's eyes and neck, under Morty's skin (envelope.py), one piece each; the scene itself committed
 light, its one source under its own licence."""
 
-import fcntl
 import functools
 import itertools
 import os
@@ -287,20 +286,11 @@ def test_the_calvaria_sits_on_a_seat_at_each_boss(skull, cap, spot, solids):
 
 
 @pytest.fixture(scope="module")
-def wearing(tmp_path_factory, worker_id):
-    """{worn bone: its solid} as the Finish leaves it for a document that wears Morty's Shells (review.worn()): a
-    Blender run of its own, 50 s, once a run: xdist's workers share the folder over theirs, and the first to take
-    its lock builds for all. No document wears them yet (g.SKINS), so `just ours` carves the worn bones round the
-    eyeball caps alone, and what the Shells' carve does to a bone would go unread. Once a document wears them,
-    `just ours` builds these and this goes."""
-    base = tmp_path_factory.getbasetemp()
-    out = (base if worker_id == "master" else base.parent) / "wearing"
-    with open(f"{out}.lock", "w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        if not (out / "done").exists():
-            skeleton.finish(str(out), review.worn())
-            (out / "done").touch()
-    meshes = {stem: trimesh.load(out / f"{stem}.stl", force="mesh") for stem in g.WORN.values()}
+def wearing():
+    """{worn bone: its solid} as the Finish leaves it for a document that wears Morty's Shells (review.worn()), which
+    `just ours` writes in skeleton.WEARING: no document wears them yet (g.SKINS), so its worn bones are carved round
+    the eyeball caps alone. Built there, not here: CI's Model shards have no Blender, Convex has (#1122)."""
+    meshes = {s: trimesh.load(os.path.join(skeleton.WEARING, f"{s}.stl"), force="mesh") for s in g.WORN.values()}
     return {stem: shells._solid(mesh.vertices, mesh.faces) for stem, mesh in meshes.items()}
 
 
