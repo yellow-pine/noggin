@@ -56,9 +56,9 @@ def torso(mechanical=False):
         out = out.union(cyl("z", (x, y, 0), nb.POST_R, (floor, nb.RIBS[-1])))
         cones = cones.add(cq.Solid.makeCone(0.0, r, rise, cq.Vector(x, y, under - rise)))
     out = out.union(cones.combine().intersect(_outline(under - rise, rise)))
-    w, d = nb.PACK[0] / 2 + 0.5, nb.PACK[1] / 2 + 0.5
-    ring = box((-w - WALL, w + WALL), (nb.PACK_Y - d - WALL, nb.PACK_Y + d), (floor, floor + RIM))
-    return out.union(ring.cut(box((-w, w), (nb.PACK_Y - d, nb.PACK_Y + d), (floor, floor + RIM))))
+    px, py = nb.PACK[0] / 2 + 0.5, nb.PACK[1] / 2 + 0.5
+    ring = box((-px - WALL, px + WALL), (nb.PACK_Y - py - WALL, nb.PACK_Y + py), (floor, floor + RIM))
+    return out.union(ring.cut(box((-px, px), (nb.PACK_Y - py, nb.PACK_Y + py), (floor, floor + RIM))))
 
 
 def lid(mechanical=False):
