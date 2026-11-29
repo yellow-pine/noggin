@@ -519,17 +519,14 @@ def test_each_lid_drive_moves_as_one_linkage_on_every_frame(blend):
         ]
         turns = []
         for i in range(len(world[FRAME])):
-            moved = {
-                n: world[n][i] @ np.linalg.inv(world[n][0])
-                for n in [FRAME, *(f"{s} {p}:1" for p in ("lid horn", "upper lid", "lower lid", "lid bar", "lid link"))]
-            }
-            part = {n: moved[n if n == FRAME else f"{s} {n}:1"] for n in (FRAME, *(p for _, p, _ in pins))}
+            name = {n: n if n == FRAME else f"{s} {n}:1" for _, n, _ in pins} | {FRAME: FRAME}
+            part = {n: world[f][i] @ np.linalg.inv(world[f][0]) for n, f in name.items()}  # each one's move from rest
             for a, b, yz in pins:
                 at = into @ horn.frame @ [x, *yz, 1]
                 gap = np.linalg.norm((part[a] @ at - part[b] @ at)[:3])
                 if gap > 0.05:
                     bad.append(f"frame {i + 1}: {s} {b} {gap:.2f} mm off {a} at its pin")
-            back = np.linalg.inv(moved[FRAME])  # each turn on the frame
+            back = np.linalg.inv(part[FRAME])  # each turn on the frame
             deg, upper, lower = (_turn(back @ part[n], axis) for n in ("lid horn", "upper lid", "lower lid"))
             turns.append(deg)
             if min(abs(upper), abs(lower)) > 0.1 and upper * lower > 0:
