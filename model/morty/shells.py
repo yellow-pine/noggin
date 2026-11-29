@@ -16,7 +16,8 @@ Every seam is a gap of SEAM (docs/adr/0029): at rest the face steps back from th
 the collar, and the hair's two pieces half of it each from their level; and where Shells move against each other the one that stands still gives way (cleared()):
 the shirt to the head through tilt, pan and the jaw's range together, the face to the opening chin. A brow is laid
 on the face and glued there (skin.GLUED): BROW thick, keyed by its own outline, FIT off the face, in a bed cut into
-the outside of the face's wall, which runs on under it.
+the outside of the face's wall, which runs on under it. The shirt is cut last into its front and back halves on
+SPLIT's seam, and its back opened low at the switch, the USB-C port and the charge light (openings()).
 
 Last, each Shell gets its half of its Seats (seated(), model/skin.py SEATS)."""
 
@@ -72,6 +73,27 @@ TURN = 0.1  # the jaw and the tilt are sampled every so many degrees of what the
 LIFT = (
     60.0  # the head's Shells are measured to this far above the shirt's top, mm: cleared() holds the rest clear of it
 )
+
+
+# His shirt is two Shells (Cansin, 2026-11-29, #893's eleventh round: a one-piece shirt comes off only with the head),
+# cut on a seam across y at this, in the head's frame, mm: over each shoulder and down each arm's side, where his arms
+# are widest (x +-97). The front comes off forward, the back backward (skin.DIRECTIONS)
+SPLIT = 74.0
+
+
+def openings():
+    """The openings low on his back (skin.OPENINGS), each a rounded rectangle swept along y from the shirt's seam out
+    past his back, its middle skin.OPENING_Z over the base plane."""
+    out = []
+    for x, w, h, r in skin.OPENINGS.values():
+        corner = m3.CrossSection.circle(r, 48)
+        section = m3.CrossSection.batch_hull(
+            [corner.translate((i * (w / 2 - r), j * (h / 2 - r))) for i in (-1, 1) for j in (-1, 1)]
+        )
+        # (x, z) swept along +y, from SPLIT out to skin.FAR
+        swept = [[1, 0, 0, x], [0, 0, -1, skin.FAR], [0, 1, 0, base() + skin.OPENING_Z]]
+        out.append(m3.Manifold.extrude(section, skin.FAR - SPLIT).transform(swept))
+    return m3.Manifold.batch_boolean(out, m3.OpType.Add)
 
 
 def head():
@@ -438,7 +460,10 @@ def shells():
     for brow in (f"{side} brow" for side in gm.EYE):
         out[brow] = (skinned ^ cuts[brow]) - under_a_brow
         out["face"] -= grown(brow, FIT) - under_its_bed
-    out["face"], out["shirt"] = cleared(out["face"], wall ^ grown("collar", -SEAM), hair, out["chin"])
+    out["face"], shirt = cleared(out["face"], wall ^ grown("collar", -SEAM), hair, out["chin"])
+    # his shirt in front and back halves on SPLIT's seam, the back with its openings
+    out["shirt front"] = shirt.trim_by_plane((0, -1, 0), SEAM / 2 - SPLIT)
+    out["shirt back"] = shirt.trim_by_plane((0, 1, 0), SPLIT + SEAM / 2) - openings()
     assert set(out) == set(g.SHELLS["morty"]), sorted(out)
     # the chin's boss gives way to the face's edge under the jaw, which the opening jaw brings up behind its wall
     away = {"chin": (out["face"], [np.linalg.inv(m) for m in moves("jaw horn", "jaw", TURN)])}

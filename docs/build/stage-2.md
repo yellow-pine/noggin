@@ -45,8 +45,10 @@ The ranges are the model's, in servo degrees, where every part sweeps clear; the
    drops in past the ribs onto a cone on each post. The **neck tube** stands in the socket, a pivot screw across
    both; the neck cable runs up its bore from the socket's open side. The **cervical carrier** slides onto the tube's
    top, down to its hole, and takes the second screw across.
-   *Upcoming (#879): his shirt comes off in front and back halves on magnet Seats on the Torso, and the switch, the
-   USB-C port and a charge light open low on his back.*
+   Morty's shirt, when he wears it, comes off in a front and a back half, each straight off three magnet Seats on
+   the ribcage, the front forward and the back backward; low on his back it is open at the switch's lever, at the
+   USB-C port and at a charge light, a 3 mm light pipe straight back from the power-path board's own light.
+   *Upcoming (#1014): the USB-C port behind its opening.*
 2. **Nod plate** turning on the carrier's C0 trunnions. The standard tilt servo's case stands upright in its low rear
    cradle, behind the wire corridor; the supplied horn and printed adapter react through a reduction four-bar to the
    carrier: a short crank on the horn and a longer arm on the carrier, so the head turns about half the servo's turn,

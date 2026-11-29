@@ -19,6 +19,7 @@ from model.test_skin import _inside
 pytestmark = pytest.mark.model
 NAMES = [f"morty {n}" for n in g.SHELLS["morty"]]
 HAIR = ["morty hair crown", "morty hair back"]
+SHIRT = ["morty shirt front", "morty shirt back"]
 # What gives way to a Shell that moves against it (shells.cleared()), measured. The shirt to the turning head and the
 # opening chin: no deeper under the collar's top, mm, and this much of the Sculpt's shirt, cm2 (of 329; the collar's
 # own gap among it). The face to the chin, under the jaw behind it: inside this box, (low, high) in the head's frame,
@@ -99,7 +100,21 @@ def _at_a_seam(points, room=0.05):
         seen = skin.facing(points, view)
         out |= (seen[:, 1] < fit) & (_off(seen[:, [0, 2]], brow) < fit)
     mouth, xz = cuts["mouth"][1], points[:, [0, 2]]
+    out |= _in_the_shirts_cuts(points, room)
     return out | ((points[:, 1] < gap) & ((_off(xz, mouth) < gap) | (_inside(xz, mouth) & (points[:, 1] > -room))))
+
+
+def _in_the_shirts_cuts(points, room=0.05):
+    """Which points lie in a cut of the shirt's own: its seam's gap, half shells.SEAM each side of shells.SPLIT under
+    the collar, or an opening on his back (skin.OPENINGS, as its rectangle, behind the seam)."""
+    out = (np.abs(points[:, 1] - shells.SPLIT) < shells.SEAM / 2 + room) & _inside(
+        points[:, [1, 2]], skin.cuts()["collar"][1]
+    )
+    for x, w, h, _ in skin.OPENINGS.values():
+        across = np.abs(points[:, 0] - x) < w / 2 + room
+        up = np.abs(points[:, 2] - shells.base() - skin.OPENING_Z) < h / 2 + room
+        out |= across & up & (points[:, 1] > shells.SPLIT)
+    return out
 
 
 def _box(points, box):
@@ -233,14 +248,16 @@ def test_the_skin_is_open_round_each_eye(built):
 
 
 def test_the_skin_stands_on_the_base_plane_with_no_floor(built):
-    """The shirt ends on the documents' z 0, the Torso's foot, open underneath: its faces on that plane are its wall's
-    rim, not a floor."""
-    shirt, z = built["morty shirt"], shells.base()
-    assert shirt.bounds[0][2] == pytest.approx(z, abs=1e-3)
-    assert min(mesh.bounds[0][2] for name, mesh in built.items() if name != "morty shirt") > z + 50
-    rim = shirt.area_faces[np.abs(shirt.triangles[:, :, 2] - z).max(axis=1) < 1e-3].sum()
-    size = shirt.bounds[1] - shirt.bounds[0]
-    assert 0 < rim < 0.1 * size[0] * size[1]
+    """Each half of the shirt ends on the documents' z 0, the Torso's foot, open underneath: its faces on that plane
+    are its wall's rim, not a floor."""
+    z = shells.base()
+    assert min(mesh.bounds[0][2] for name, mesh in built.items() if name not in SHIRT) > z + 50
+    for name in SHIRT:
+        shirt = built[name]
+        assert shirt.bounds[0][2] == pytest.approx(z, abs=1e-3), name
+        rim = shirt.area_faces[np.abs(shirt.triangles[:, :, 2] - z).max(axis=1) < 1e-3].sum()
+        size = shirt.bounds[1] - shirt.bounds[0]
+        assert 0 < rim < 0.1 * size[0] * size[1], name
 
 
 def _solids(built):
@@ -295,9 +312,10 @@ def test_a_shells_half_of_a_seat_is_a_boss_three_balls_and_its_magnets_pocket(bu
 def test_shells_that_ride_together_keep_the_seams_gap(built):
     """#850: the hair's two pieces, each brow and the face, all on the head, are never nearer than the room a worn
     Shell keeps from a part it does not sit on (model/printed/test_skin.py CLEAR_MM), nor further apart at their seam
-    than SEAM and a bit: each piece of the hair from the face, and the crown from the back."""
+    than SEAM and a bit: each piece of the hair from the face, the crown from the back, and the shirt's two halves,
+    both on the fixed body (#879)."""
     solid = _solids(built)
-    for a, b in ((HAIR[0], "morty face"), (HAIR[1], "morty face"), HAIR):
+    for a, b in ((HAIR[0], "morty face"), (HAIR[1], "morty face"), HAIR, SHIRT):
         gap = solid[a].min_gap(solid[b], 5.0)
         assert gm.LID_CLEAR_MM < gap < shells.SEAM + 0.1, (a, b, gap)
 
@@ -380,6 +398,63 @@ def test_the_face_keeps_a_moving_parts_room_from_each_lid_through_its_travel(bui
             at = np.linalg.inv(eyes) @ stages.pose(stage, horn, float(deg)).parts[name]  # in the head's frame
             near[name, round(float(deg), 1)] = face.min_gap(part.transform(at[:3]), 2.0)
     assert min(near.values()) > gm.LID_CLEAR_MM, sorted(near.items(), key=lambda kv: kv[1])[:4]
+
+
+@pytest.mark.parametrize("half", SHIRT)
+def test_each_half_of_the_shirt_comes_off_the_torso_straight(built, half):
+    """#879 (Cansin, 2026-11-29, #893's eleventh round): each half of his shirt comes straight off its Seats on the
+    Torso (skin.DIRECTIONS), the front forward and the back backward, the other half still on, the head at rest. Exact
+    solids, a millimetre at a time until it is past everything: from the start it never comes nearer than a worn
+    Shell's room (gm.LID_CLEAR_MM) any part of the mechanical Mech but the Torso, nor any other Shell; it rests on
+    the Torso, its balls in their grooves, and a millimetre on it keeps that room from it too."""
+    doc = morty.DOC + g.SKELETON_SUFFIX["mechanical"]  # the Torso and what is in it, drawn one way in both
+    stage, eyes = stages.STAGES[doc], stages.align(*stages.DOCS[doc]["eyes"])
+    others = []
+    for name, part in stage.parts.items():
+        mesh = mjcf._mesh(part.file, None)
+        mesh = mesh if mesh.is_volume else mesh.convex_hull  # what is clear of the hull is clear of the part
+        solid = shells._solid(mesh.vertices, mesh.faces).transform((np.linalg.inv(eyes) @ part.matrix)[:3])
+        others.append((name.removesuffix(":1"), solid))
+    solid = _solids(built)
+    others += [(name, s) for name, s in solid.items() if name != half]
+    others = [(name, s, np.reshape(s.bounding_box(), (2, 3))) for name, s in others]
+    way, mine = np.array(skin.DIRECTIONS[half]), solid[half]
+    box = np.reshape(mine.bounding_box(), (2, 3))
+    far = max((b @ way).max() for _, _, b in others) - (box @ way).min()
+    near = {}  # {part: (its least gap, how far along)}, the Torso's from a millimetre on
+    for t in np.arange(0.0, far + 1.0, 1.0):
+        moved, low, high = mine.translate(tuple(t * way)), box[0] + t * way, box[1] + t * way
+        for name, s, b in others:
+            if (name != "torso" or t) and (low < b[1] + 3.0).all() and (high > b[0] - 3.0).all():
+                near[name] = min(near.get(name, (3.0, t)), (moved.min_gap(s, 3.0), t))
+    assert far > 50 and "torso" in near, far
+    assert min(near.values())[0] > gm.LID_CLEAR_MM, sorted(near.items(), key=lambda kv: kv[1])[:5]
+
+
+def test_his_back_is_open_at_each_opening_and_the_shirt_comes_up_to_it(built):
+    """#879 (Cansin, 2026-11-29, #893's eleventh round): low on his back the shirt's back half is open at the USB-C
+    port, the switch and the charge light (skin.OPENINGS), each its rounded rectangle, middle skin.OPENING_Z over the
+    base plane: nothing of it inside the outline (0.05 mm in), and its wall all round it (at eight points 0.3 mm out,
+    along y)."""
+    back = _solids(built)["morty shirt back"]
+    z = shells.base() + skin.OPENING_Z
+    for name, (x, w, h, r) in skin.OPENINGS.items():
+        inner = (w / 2 - r, h / 2 - r)  # the corners' circles' middles, from the opening's
+        corner = m3.CrossSection.circle(r - 0.05, 48)
+        hole = m3.CrossSection.batch_hull(
+            [corner.translate((i * inner[0], j * inner[1])) for i in (-1, 1) for j in (-1, 1)]
+        )
+        prism = m3.Manifold.extrude(hole, 200.0).transform([[1, 0, 0, x], [0, 0, -1, 200.0], [0, 1, 0, z]])
+        assert (back ^ prism).volume() == 0.0, name
+        for a in np.radians(np.arange(0, 360, 45)):
+            ux, uz = np.cos(a), np.sin(a)
+            # the outline's point that way: on a corner's circle, out along its normal
+            px, pz = x + np.sign(ux) * inner[0] * (abs(ux) > 1e-9), z + np.sign(uz) * inner[1] * (abs(uz) > 1e-9)
+            px, pz = px + (r + 0.3) * ux, pz + (r + 0.3) * uz
+            rod = m3.Manifold.cylinder(200.0, 0.1, circular_segments=8).transform(
+                [[1, 0, 0, px], [0, 0, -1, 200.0], [0, 1, 0, pz]]
+            )
+            assert (back ^ rod).volume() > 0, (name, round(np.degrees(a)))
 
 
 @pytest.mark.bones
@@ -468,8 +543,9 @@ def test_no_seam_closes_as_the_head_turns_and_the_jaw_opens(built, jaw):
         for pan in np.linspace(0, 1, 13):
             turn = moved("tilt horn", "gimbal frame:1", tilt) @ moved("pan horn", "gimbal frame:1", pan)
             for name, mover in (*((n, solid[n]) for n in (*HAIR, "morty face")), ("chin", chin)):
-                gap = mover.transform(turn[:3]).min_gap(solid["morty shirt"], 5.0)
-                near[name, "shirt"] = min(near.get((name, "shirt"), 5.0), gap)
+                for half in SHIRT:
+                    gap = mover.transform(turn[:3]).min_gap(solid[half], 5.0)
+                    near[name, half] = min(near.get((name, half), 5.0), gap)
     assert min(near.values()) > gm.LID_CLEAR_MM, near
 
 
@@ -477,7 +553,7 @@ def test_a_shell_gives_way_only_as_much_as_was_measured(sculpt, gone):
     """#850: where the head's Shells turn into it the shirt is cut back, and the face where the chin opens into it,
     and no more than was measured: all of the Sculpt's shirt more than SHIRT_MM under the collar's top is the Shell's
     own, what is cut away above is SHIRT_CM2 of it, and UNDER_JAW_CM2 of the head's under the jaw."""
-    under = gone & _inside(sculpt.vertices[:, [1, 2]], skin.cuts()["collar"][1])
+    under = gone & _inside(sculpt.vertices[:, [1, 2]], skin.cuts()["collar"][1]) & ~_in_the_shirts_cuts(sculpt.vertices)
     assert sculpt.vertices[under][:, 2].min() > skin.contour("collar")[:, 1].max() - SHIRT_MM
     assert sculpt.area_faces[under[sculpt.faces].all(axis=1)].sum() / 100 == pytest.approx(SHIRT_CM2, abs=2.0)
     jaw = gone & ~under & ~_at_a_seam(sculpt.vertices)  # the head's, off its seams: under the jaw (the test above)
@@ -515,10 +591,16 @@ def test_the_shells_are_cut_where_the_cuts_are(built):
     # each with its Seats' bosses: the face's three (3.3 g), the crown's (1.5 g), the back's, its two low ones
     # 13 mm long (5.9 g), and the chin's (1.9 g); the face runs on under each brow, which is BROW thick
     weighed = {"hair crown": 107.2, "hair back": 80.6, "L brow": 0.59, "R brow": 0.59, "face": 92.4, "chin": 6.0}
-    weighed |= {"shirt": 80.7}  # cut at plane B, 24 mm under the box's foot (#879)
+    # cut at plane B, 24 mm under the box's foot, in halves, each with its three Seats' bosses (#879)
+    weighed |= {"shirt front": 38.4, "shirt back": 45.2}
     assert grams == pytest.approx({f"morty {n}": w for n, w in weighed.items()}, rel=0.05), grams
     collar = skin.contour("collar")[:, 1]
-    assert collar.max() - 10.0 < built["morty shirt"].bounds[1][2] < collar.max()  # its top gave way to the head
+    top = max(built[name].bounds[1][2] for name in SHIRT)
+    assert collar.max() - 10.0 < top < collar.max()  # its top gave way to the head
+    # his shirt's halves on their seam (#879)
+    front, back = (built[name].bounds for name in SHIRT)
+    assert front[1][1] == pytest.approx(shells.SPLIT - shells.SEAM / 2, abs=1e-3)
+    assert back[0][1] == pytest.approx(shells.SPLIT + shells.SEAM / 2, abs=1e-3)
     crown, back = (built[n].bounds for n in HAIR)
     assert crown[1][2] > 110 and min(crown[0][1], back[0][1]) > -1.0  # the crown; no hair ahead of the eyes
     # the hair's level seam: the crown above it, the back below, down to the collar

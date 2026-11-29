@@ -81,6 +81,10 @@ SWITCH_AT = (20.0, 105.0)
 # the power-path board (#858: charges the pack from the USB-C port and feeds the Shields through the switch board)
 # lying flat on the foot across his chest, where it is widest, 1 mm behind the pack: its middle's (x, y) (inferred)
 POWER_AT = (0.0, 79.4)
+# the board's own charge light, at its back edge 16 mm to his right (#879 pick 3, where the shirt's opening comes):
+# its x. A 3 mm light pipe runs straight back from it to the opening, level with it (model/review/test_torso.py
+# holds its way clear); where the light is on the board, and that it shows at its back edge, are inferred
+LIGHT_X = -16.0
 # the realistic skull's cranium (#858; model/skeleton): the cranium tray's plate over the eyes' drives (TRAY_Z),
 # its legs down to the gimbal frame's plate behind the bail (LEG_X, LEG_Y); on it the Cores lying flat, each under its
 # Shield, their USB-C ends back toward the hub (their middles' x, and y); the hub on the tray's riser on the plate, its

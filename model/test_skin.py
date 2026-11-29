@@ -45,7 +45,14 @@ def test_the_caps_are_the_only_shells_worn_and_mortys_are_printed_in_skin_colour
     caps = {f"{s} eyeball cap" for s in "LR"}
     # every Shell, held by Seats, by glue or by nothing yet: what a document's parts are sorted by once it wears them
     assert set(skin.SHELLS) == caps | {f"morty {n}" for n in g.SHELLS["morty"]}
-    on_seats = {"morty face", "morty hair crown", "morty hair back", "morty chin"}
+    on_seats = {
+        "morty face",
+        "morty hair crown",
+        "morty hair back",
+        "morty chin",
+        "morty shirt front",
+        "morty shirt back",
+    }
     assert {s.shell for s in skin.SEATS} == caps | on_seats
     assert skin.DRAWN == [] and g.SKINS == {}
     assert {n: g.PRINTED[f"morty {n}"] for n in g.SHELLS["morty"]} == {
@@ -55,7 +62,8 @@ def test_the_caps_are_the_only_shells_worn_and_mortys_are_printed_in_skin_colour
         "R brow": ("hair", "PLA Pure"),
         "face": ("face", "PLA Pure"),
         "chin": ("face", "PLA Pure"),
-        "shirt": ("clothes", "PLA Pure"),
+        "shirt front": ("clothes", "PLA Pure"),
+        "shirt back": ("clothes", "PLA Pure"),
     }
     for stem in skin.SHELLS:
         assert g.PRINTED[stem][0] in groups, stem
@@ -171,7 +179,8 @@ def test_every_shell_belongs_to_one_motion_region():
         "morty R lower lid cover": "R lower lid",
         "L eyeball cap": "L eye",
         "morty R pupil": "R eye",
-        "morty shirt": "torso",
+        "morty shirt front": "torso",
+        "morty shirt back": "torso",
     }.items():
         assert skin.region(shell) == region, shell
     with pytest.raises(KeyError):
