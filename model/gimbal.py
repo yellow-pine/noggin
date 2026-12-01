@@ -146,7 +146,6 @@ CAP_HUBS = (
     ),
 )
 HUB_MIDDLES = ((-80.0, 0.0), (-118.0, 0.0))
-PUPIL_DEG = 15.0  # the pupil's half-span on the cap (inferred)
 PUPIL_FIT = 0.15  # the pupil's key in its seat, per side: 0.3 mm of seat play (#650; the coupon's 0.1-0.4 per side)
 # The lids (#967, Cansin, 2026-11-28: "the shut line works, build it"): both in one band LID_R, two perimeters, its
 # outer face 0.9 mm under his eye's own surface, the face's thinnest wall and the lids' clearance. Open, the lower lid's
