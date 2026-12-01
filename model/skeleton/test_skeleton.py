@@ -105,10 +105,10 @@ def test_the_exporter_cuts_the_mandibles_two_pockets_for_its_hold_on_the_jaw():
 
 def test_the_finish_of_the_document_that_wears_the_shells_carves_its_worn_bones_round_them():
     """#850: the realistic Stage 3 wears Morty's Shells (g.SKINS), so its own job() hands each bone every Shell as it
-    sees it over every pose, with the eyeball caps: the chin once from the mandible, which it rides, and the face
+    sees it over every pose, with the eyeball caps and their pupils (#1149): the chin once from the mandible, which it rides, and the face
     wherever the jaw's travel puts it. The review's document (review.worn()) wears the same. Until #850's SKINS PR the
     document wore the caps alone and this read a copy that wore the Shells."""
-    caps = {f"{s} eyeball cap:1" for s in "LR"}
+    caps = {f"{s} {p}:1" for s in "LR" for p in ("eyeball cap", "pupil")}
     worn = skeleton.job()["bones"]
     assert set(review.worn().parts) == set(stages.STAGES[skeleton.DOC].parts)
     morty = {f"morty {n}:1" for n in g.SHELLS["morty"]}

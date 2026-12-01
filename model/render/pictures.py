@@ -67,6 +67,7 @@ SEATS = {
     "ballast": g.Z,
     "torso lid": g.Z,
 } | skin.DIRECTIONS  # a Shell off its Seats; the lid up
+SEATS |= {f"{s} pupil": (0.0, -1.0, 0.0) for s in "LR"}  # out of its cap's seat, forward (#1149)
 # each eye liner off its yaw bearing's post, back along the bearing's own way: forward and to its eye's outside (#967)
 SEATS |= {
     f"{s} eye liner": (out * math.sin(math.radians(gimbal.RAIL_TURN)), -math.cos(math.radians(gimbal.RAIL_TURN)), 0.0)

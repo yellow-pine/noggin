@@ -78,14 +78,21 @@ def test_each_colour_group_is_printed_in_its_palettes_filament():
     assert g.filament("Joints", DEFAULT_BUILD) == ("PETG Basic", "Black", "30105", "#000000")
     assert g.filament("eye whites", MORTY) == ("PLA Basic", "Jade White", "10100", "#FFFFFF")
     # Cansin, 2026-11-30: his pupils are black dots, as his Sculpt's; the black PLA Pure the default palette owns
-    assert g.filament("pupils", MORTY) == g.filament("pupils", DEFAULT_BUILD) == ("PLA Pure", "Absolute Black", "17101", "#000000")
+    assert (
+        g.filament("pupils", MORTY)
+        == g.filament("pupils", DEFAULT_BUILD)
+        == ("PLA Pure", "Absolute Black", "17101", "#000000")
+    )
     assert g.filament("face", DEFAULT_BUILD) == ("PLA Pure", "Milky Pink", "17200", "#F7CED7")
     assert g.filament("accessories", DEFAULT_BUILD) == ("PLA Pure", "Apricot", "17300", "#FFB673")
     assert g.filament("clothes", DEFAULT_BUILD) == g.filament("eye whites", DEFAULT_BUILD)
     for axis in ("Skeleton palette", "Skin palette"):
         palettes = g.THEMES[axis].values()
         assert len({tuple(p) for p in palettes}) == 1  # one set of Colour groups
-        assert {k: len(set(p.values())) for k, p in g.THEMES[axis].items() if len(set(p.values())) > 4} in ({}, {"morty": 5})
+        assert {k: len(set(p.values())) for k, p in g.THEMES[axis].items() if len(set(p.values())) > 4} in (
+            {},
+            {"morty": 5},
+        )
     assert all(g.filament(group, t) for t in g.PRESETS.values() for group, _ in g.PRINTED.values())
 
 

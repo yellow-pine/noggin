@@ -100,21 +100,21 @@ PUPIL_DEPTH = 3.0  # the pupil's seat in the cap, at its middle
 def _pupil(side, inset=0.0):
     """Morty's `side` pupil (#1149): every way out from his eye's centre inside his Sculpt's own (skin.cuts(): a round
     disc on his eyeball, 9 deg outward), its outline `inset` mm in all round on the cap's dome, turned gm.TOE_IN
-    toward the other eye (#630), out from a plane PUPIL_DEPTH under the dome at its middle."""
+    toward the other eye (#630), out from a plane PUPIL_DEPTH under the dome at its middle, `inset` short of it."""
     p = sk.cuts()[f"{side} pupil"][1] - np.array(gm.EYE[side])[[0, 2]]
     c = p.mean(axis=0)
     p = c + (p - c) * (1 - inset * gm.MORTY_BALL_R / gm.CAP_R / np.linalg.norm(p - c, axis=1))[:, None]
     x, z = p.T
     a = np.stack([x, -np.sqrt(gm.MORTY_BALL_R**2 - x**2 - z**2), z], axis=1).sum(axis=0)
     a /= np.linalg.norm(a)
-    floor = cq.Solid.makeCylinder(gm.CAP_R, gm.CAP_R, cq.Vector(*(a * (gm.CAP_R - PUPIL_DEPTH))), cq.Vector(*a))
+    floor = cq.Solid.makeCylinder(gm.CAP_R, gm.CAP_R, cq.Vector(*(a * (gm.CAP_R - PUPIL_DEPTH + inset))), cq.Vector(*a))
     out = cone(p).intersect(cq.Workplane().add(floor))
     return out.rotate((0, 0, 0), (0, 0, 1), (-1 if side == "L" else 1) * gm.TOE_IN)
 
 
 def pupil(side):
-    """The `side` pupil (pupils): its seat in the cap filled, gm.PUPIL_FIT off it all round, flush with the cap's
-    dome; glued in (#51: keyed, not held by magnets alone)."""
+    """The `side` pupil (pupils): its seat in the cap filled, gm.PUPIL_FIT off it all round and off its floor, the
+    glue's room, flush with the cap's dome; glued in (#51: keyed, not held by magnets alone)."""
     return _pupil(side, gm.PUPIL_FIT).intersect(ball(gm.CAP_R))
 
 

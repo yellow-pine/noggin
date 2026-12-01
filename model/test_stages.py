@@ -182,6 +182,20 @@ def test_the_pitch_horn_pitches_each_eye_on_its_push_rod():
             _pinned(stage, posed, "pitch horn", pins)
 
 
+def test_each_pupil_rides_in_its_cap_black_in_every_preset():
+    """#1149: the pupil is glued in its cap's seat, so it turns with the cap at either end of the yaw and the pitch,
+    printed in the pupils' filament: black in every Preset, Morty's (his Sculpt's dots) and the default one."""
+    stage = stages.STAGES["mech-back"]
+    for horn in ("yaw horn", "pitch horn"):
+        for deg in stage.horns[horn].limits:
+            posed = stages.pose(stage, horn, deg)
+            for side in gimbal.EYE:
+                pupil, cap = (f"{side} {p}:1" for p in ("pupil", "eyeball cap"))
+                moved = [posed.parts[n] @ np.linalg.inv(stage.parts[n].matrix) for n in (pupil, cap)]
+                assert moved[0] == pytest.approx(moved[1], abs=1e-9)
+    assert {g.filament(g.PRINTED[f"{s} pupil"][0], t)[3] for s in "LR" for t in g.PRESETS.values()} == {"#000000"}
+
+
 def test_each_stage_counts_the_fasteners_its_pivots_servos_and_head_mount_take():
     """#964: a Stage's fasteners, counted from the model's pivots, servos and head screws, by hand from the parts' bores:
     Stage 1's eyes take 22 shanks (the yaw 5, the pitch 8 with the bail's and each core's pair, the lid drives 9: each

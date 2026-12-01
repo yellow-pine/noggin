@@ -145,6 +145,7 @@ def eyes_sub():
         for name, stem, m in (
             ("eyeball core", "eyeball core", at),
             ("eyeball cap", f"{s} eyeball cap", at),
+            ("pupil", f"{s} pupil", at),  # glued in its cap's seat (#1149)
             ("eye liner", f"{s} eye liner", at),  # on the frame, inside the cap's shell: no horn moves it (#967)
             ("yaw yoke", "yaw yoke", at),
             ("push-rod", "push-rod", translate((cx, 0, 0))),
@@ -181,7 +182,7 @@ def eyes_sub():
                 (x, crank, yaw[2]),
                 g.Z,
                 "tie-bar:1",
-                [f"{s} {p}:1" for p in ("yaw yoke", "eyeball core", "eyeball cap")],
+                [f"{s} {p}:1" for p in ("yaw yoke", "eyeball core", "eyeball cap", "pupil")],
             )
             for s, (x, _, _) in gimbal.EYE.items()
         ],
@@ -215,7 +216,7 @@ def eyes_sub():
                 (x, *gimbal.BAIL_BALL),
                 (g.X, g.Z),
                 (f"{s} eyeball pitch", (x, 0.0, 0.0), (-1, 0, 0)),  # pitch up positive, as gimbal.core
-                [f"{s} eyeball core:1", f"{s} eyeball cap:1"],
+                [f"{s} eyeball core:1", f"{s} eyeball cap:1", f"{s} pupil:1"],
                 (x, 0.0, gimbal.LEVER),
             )
             for s, (x, _, _) in gimbal.EYE.items()

@@ -56,13 +56,14 @@ def test_each_cap_is_a_shell_on_a_stem_grown_round_its_sphere_as_far_as_it_is_fr
 def test_each_pupil_is_the_sculpts_disc_keyed_flush_in_its_caps_seat(side):
     """#1149 (Cansin, 2026-11-30: the jagged star was neither Morty's shape nor his colour): the pupil is his Sculpt's,
     the disc that stands 2 mm proud of his eyeball on model/morty/sculpt.ply, seen from his eye's centre from 0.2 deg
-    inward to 19.9 outward and from 10.8 deg under the eye line to 11.2 over it (measured; the cut it is drawn from, skin.cuts(), within 0.5 deg of it), turned gm.TOE_IN toward
-    the other eye as the seat always was (#630). It fills its seat, flush with the cap's dome, gm.PUPIL_FIT off it all round (#650),
-    PUPIL_DEPTH deep at its middle, and the seat stays inside the cap's stem with two perimeters (0.8 mm) to its
-    hollow, where the liner is, and to the stem's back."""
+    inward to 19.9 outward and from 10.8 deg under the eye line to 11.2 over it (measured; the cut it is drawn from,
+    skin.cuts(), within 0.5 deg of it), turned gm.TOE_IN toward the other eye as the seat always was (#630). It fills
+    its seat, flush with the cap's dome, gm.PUPIL_FIT off it all round (#650) and off its floor (the glue's room); the
+    seat is PUPIL_DEPTH deep at its middle and stays inside the cap's stem with two perimeters (0.8 mm) to its hollow,
+    where the liner is, and to the stem's back."""
     pupil, cap = (PARTS[f"{side} {p}"]().val() for p in ("pupil", "eyeball cap"))
     assert pupil.isValid() and len(pupil.Solids()) == 1
-    assert pupil.intersect(cap).Volume() < 0.05  # the seat's floor, which it rests on, OCCT reads as a film
+    assert pupil.intersect(cap).Volume() < 1e-6
     v = np.array([p.toTuple() for p in pupil.tessellate(0.02)[0]])
     r = np.linalg.norm(v, axis=1)
     assert r.max() == pytest.approx(gm.CAP_R, abs=0.02)
@@ -73,9 +74,11 @@ def test_each_pupil_is_the_sculpts_disc_keyed_flush_in_its_caps_seat(side):
     assert (az.min(), az.max()) == pytest.approx((-0.2 + fit - gm.TOE_IN, 19.9 - fit - gm.TOE_IN), abs=0.5)
     assert (el.min(), el.max()) == pytest.approx((-10.8 + fit, 11.2 - fit), abs=0.5)
     mid = gm.ray((az.min() + az.max()) / 2, (el.min() + el.max()) / 2) * (out, 1, 1)
-    # its middle PUPIL_DEPTH deep
-    assert pupil.isInside(cq.Vector(*(mid * (gm.CAP_R - skin.PUPIL_DEPTH + 0.05))))
-    assert not pupil.isInside(cq.Vector(*(mid * (gm.CAP_R - skin.PUPIL_DEPTH - 0.05))))
+    # the seat PUPIL_DEPTH deep at its middle, the pupil gm.PUPIL_FIT off its floor
+    depth = lambda part, mm: part.isInside(cq.Vector(*(mid * (gm.CAP_R - mm))))  # noqa: E731
+    floor = skin.PUPIL_DEPTH - gm.PUPIL_FIT
+    assert not depth(cap, skin.PUPIL_DEPTH - 0.05) and depth(cap, skin.PUPIL_DEPTH + 0.05)
+    assert depth(pupil, floor - 0.05) and not depth(pupil, floor + 0.05)
     # the seat's rim PUPIL_FIT off the pupil's: the cap's nearest point on the dome
     rim = np.array([p.toTuple() for p in cap.tessellate(0.02)[0]])
     rim = rim[np.linalg.norm(rim, axis=1) > gm.CAP_R - 0.02]
