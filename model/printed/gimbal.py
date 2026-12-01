@@ -781,12 +781,15 @@ def _placed(shape, m):
 
 def at_rest(mechanical=False):
     """{eyes part: its solid where model/stages.py places it}, the lids' shank beside them (the M3 steel shank along
-    the eye line through the frame's wall and each lid's sleeve); `mechanical`: the Skeleton mechanical (#704)."""
-    from model import stages
+    the eye line through the frame's wall and each lid's sleeve); `mechanical`: the Skeleton mechanical (#704). Not a
+    Shell physics draws whole (skin.DRAWN: a pupil, inside its cap's sphere and stem), as physics collides none."""
+    from model import skin, stages
     from model.printed import PARTS, styled  # here: model.printed imports this module
 
     out = {}
     for name, p in stages.eyes_sub().parts.items():
+        if stages.stem(p.file) in skin.DRAWN:
+            continue
         stem = styled(stages.stem(p.file), mechanical)
         out[name] = (PARTS.get(stem) or envelopes.ENVELOPES[stem])().val().moved(_at(p.matrix))
     reach = gm.SPACING / 2 - gm.LID_X["upper"][0]

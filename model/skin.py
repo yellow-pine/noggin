@@ -204,18 +204,21 @@ OPENINGS = {
 }
 
 # {Shell: the Shell it is glued to}, keyed there by its own outline and never off it (#51: not held by magnets
-# alone, as a pupil in its cap): each of Morty's brows laid on his face, in a bed in its wall (Cansin, 2026-11-28;
-# model/morty/shells.py). A brow is 8 mm across and a Seat 14
-GLUED = {f"morty {s} brow": "morty face" for s in "LR"}
-# Every Shell: the eyeball caps and each Skin's (g.SHELLS), whether Seats hold it, glue does or nothing yet. A
-# document's parts are sorted by it (the bones' finish, the bare pictures, the gates on a worn Shell)
-SHELLS = list(dict.fromkeys([*(s.shell for s in SEATS), *(f"{k} {n}" for k, names in g.SHELLS.items() for n in names)]))
+# alone): each of Morty's brows laid on his face, in a bed in its wall (Cansin, 2026-11-28; model/morty/shells.py),
+# and each pupil in its eyeball cap's seat (#1149, model/printed/skin.py). A brow is 8 mm across and a Seat 14
+GLUED = {f"morty {s} brow": "morty face" for s in "LR"} | {f"{s} pupil": f"{s} eyeball cap" for s in "LR"}
+# Every Shell: the eyeball caps and their pupils and each Skin's (g.SHELLS), whether Seats hold it, glue does or
+# nothing yet. A document's parts are sorted by it (the bones' finish, the bare pictures, the gates on a worn Shell)
+SHELLS = list(
+    dict.fromkeys([*(s.shell for s in SEATS), *GLUED, *(f"{k} {n}" for k, names in g.SHELLS.items() for n in names)])
+)
 DIRECTIONS = {s.shell: s.normal for s in SEATS}  # each Shell's Assembly direction, in its carrier's frame
 # A Skin's Shells physics draws whole (#665): uncut and colliding with nothing, their mass on their drawn mesh (#830), so
 # the servos carry the Skin and the sim collides the Skeleton (and the eyeball caps, the gimbal's own gates read) alone;
 # their hold is checked against the peak acceleration of where they sit (model/mujoco_report.py). Morty's, which the
-# realistic Stage 3 wears (g.SKINS) and physics weighs on the mechanical one (stages.WEIGHED)
-DRAWN = [s for s in SHELLS if s.split()[0] in g.SKINS]
+# realistic Stage 3 wears (g.SKINS) and physics weighs on the mechanical one (stages.WEIGHED), and each glued in what
+# carries it: a pupil lies inside its cap's sphere and stem (#1149), so the cap's gates hold it
+DRAWN = [s for s in SHELLS if s.split()[0] in g.SKINS or s in GLUED]
 # The Motion regions (#969, GLOSSARY): {region: the part that carries it, None for the body, fixed through every horn}.
 # One source for the Morty reference's semantic meshes (model/review) and the Shells cut from his Sculpt (#850), so a
 # seam cut on either side lands on the same region. The neck's skin rides the head, down to the collar, sliding round

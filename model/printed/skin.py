@@ -94,29 +94,28 @@ def _finish(stem, out):
     return seated(stem, lambda: out)()
 
 
-def _star(r_out, r_in, n=7):
-    """Morty's jagged pupil: an n-pointed star, a point up, symmetric across x."""
-    pts = [
-        ((r_in, r_out)[i % 2] * math.sin(math.pi * i / n), (r_in, r_out)[i % 2] * math.cos(math.pi * i / n))
-        for i in range(2 * n)
-    ]
-    return [(x, y) for x, y in pts[1:] + pts[:1]]
-
-
 PUPIL_DEPTH = 3.0  # the pupil's seat in the cap, at its middle
 
 
-def _pupil_prism(side):
-    """The pupil's seat through the cap's front, turned TOE_IN toward the other eye (#630), down to PUPIL_DEPTH under
-    the cap's front."""
-    r = gm.CAP_R * math.sin(math.radians(gm.PUPIL_DEG))
-    inward = -1 if side == "L" else 1
-    sketch = cq.Workplane(
-        "XZ", origin=(inward * gm.CAP_R * math.sin(math.radians(gm.TOE_IN)), -gm.CAP_R + PUPIL_DEPTH, 0)
-    )
-    return (
-        sketch.polyline(_star(r, 0.6 * r)).close().extrude(PUPIL_DEPTH + 1.0)
-    )  # XZ's normal is -y: out through the front
+def _pupil(side, inset=0.0):
+    """Morty's `side` pupil (#1149): every way out from his eye's centre inside his Sculpt's own (skin.cuts(): the raised
+    disc on his eyeball, 20 by 22 deg about a way 9.85 deg outward), its outline `inset` mm in all round on the cap's dome, turned gm.TOE_IN
+    toward the other eye (#630), out from a plane PUPIL_DEPTH under the dome at its middle, `inset` short of it."""
+    p = sk.cuts()[f"{side} pupil"][1] - np.array(gm.EYE[side])[[0, 2]]
+    c = p.mean(axis=0)
+    p = c + (p - c) * (1 - inset * gm.MORTY_BALL_R / gm.CAP_R / np.linalg.norm(p - c, axis=1))[:, None]
+    x, z = p.T
+    a = np.stack([x, -np.sqrt(gm.MORTY_BALL_R**2 - x**2 - z**2), z], axis=1).sum(axis=0)
+    a /= np.linalg.norm(a)
+    floor = cq.Solid.makeCylinder(gm.CAP_R, gm.CAP_R, cq.Vector(*(a * (gm.CAP_R - PUPIL_DEPTH + inset))), cq.Vector(*a))
+    out = cone(p).intersect(cq.Workplane().add(floor))
+    return out.rotate((0, 0, 0), (0, 0, 1), (-1 if side == "L" else 1) * gm.TOE_IN)
+
+
+def pupil(side):
+    """The `side` pupil (pupils): its seat in the cap filled, gm.PUPIL_FIT off it all round and off its floor, the
+    glue's room, flush with the cap's dome; glued in (#51: keyed, not held by magnets alone)."""
+    return _pupil(side, gm.PUPIL_FIT).intersect(ball(gm.CAP_R))
 
 
 def _about(axis, deg):
@@ -135,7 +134,7 @@ def _ring(points, middle=None):
 def cap(side):
     """The `side` eyeball cap (#967), Morty's eye white: a shell gm.CAP_WALL thick of his eye's sphere gm.CAP_R on a
     stem, gm.CAP_STEM about the gaze, whose back stands GAP off the core's seat face and whose front holds the pupil's
-    jagged seat. One shell, cut: where it would pass gm.CAP_OUT from the gaze, behind its equator; under gm.CAP_SIDE
+    seat (_pupil). One shell, cut: where it would pass gm.CAP_OUT from the gaze, behind its equator; under gm.CAP_SIDE
     below the eye line, but on its eye opening's own way out from the eye's centre (gm.CAP_LOW: short of the yaw
     bearing, and where the lower lid's edge lies) and in gm.CAP_LOW_OUT; and where the lids' hubs turn (gm.CAP_HUBS)."""
     r, back = gm.CAP_R, gm.CAP_R * math.cos(math.radians(gm.CAP_HALF)) + sk.GAP
@@ -147,7 +146,7 @@ def cap(side):
     for ring, middle in zip(gm.CAP_HUBS, gm.HUB_MIDDLES, strict=True):
         shell = shell.cut(sided(_ring(ring, middle)))
     stem = ball(r).intersect(box((-r, r), (-r - 1, -back), (-r, r))).intersect(_about((0, -1, 0), gm.CAP_STEM))
-    return _finish(f"{side} eyeball cap", stem.union(shell).cut(_pupil_prism(side)))
+    return _finish(f"{side} eyeball cap", stem.union(shell).cut(_pupil(side)))
 
 
 def _window(deg, n=4):

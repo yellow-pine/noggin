@@ -376,7 +376,7 @@ The lever on a turning part that a Bar drives: the yaw yoke's, each upper lid's.
 A part we print, by our name (model/printed); the Skeleton's:
 - gimbal frame: the eye block's plate, carrying the eyes' pivots and the four eye servos;
 - yaw yoke: one per eye, turning left and right in the frame; tie-bar: joins both yokes to the yaw Horn;
-- eyeball core: turns up and down in its yoke, its eyeball cap (a Shell) on it; eye liner: the Eye liner, one per
+- eyeball core: turns up and down in its yoke, its eyeball cap (a Shell) on it, a pupil glued in the cap; eye liner: the Eye liner, one per
   eye, on the gimbal frame;
 - bail, push-rod, pitch bar: turn both cores up and down from the pitch Horn;
 - upper lid, lower lid: an eye's two lids; lid bar: the upper lid's Bar from its lid Horn; lid link: the lower lid's,

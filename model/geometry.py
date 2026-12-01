@@ -89,7 +89,7 @@ THEMES = {
         "morty": {
             "face": ("PLA Basic", "Beige", "10201", "#F7E6DE"),
             "hair": (brown := ("PLA Basic", "Cocoa Brown", "10802", "#6F5034")),
-            "pupils": brown,  # jagged
+            "pupils": brown,  # his Sculpt's dots, in the darkest of his four (Cansin, 2026-11-30, #1149)
             "clothes": ("PLA Matte", "Lemon Yellow", "11400", "#F7D959"),  # shirt and collar
             "eye whites": ("PLA Basic", "Jade White", "10100", "#FFFFFF"),
             "accessories": brown,
@@ -170,6 +170,7 @@ PRINTED = {
     **{name: (group, "PETG HF") for group, names in _SKELETON.items() for name in names},
     "L eyeball cap": ("eye whites", "PLA Pure"),
     "R eyeball cap": ("eye whites", "PLA Pure"),
+    **{f"{s} pupil": ("pupils", "PLA Pure") for s in "LR"},  # each in its cap's seat, his Sculpt's (#1149)
     # each eye's liner (#967): white on the frame inside the cap's shell, seen where a turned cap has left its opening
     **{f"{s} eye liner": ("eye whites", "PLA Pure") for s in "LR"},
     # each eye's lids (#967): his skin's own moving covers, in his face's filament

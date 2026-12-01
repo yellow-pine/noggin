@@ -43,9 +43,9 @@ def test_the_caps_and_mortys_shells_are_worn_and_mortys_are_printed_in_skin_colo
     the realistic Stage 3 (g.SKINS; Cansin, #893's tenth round), which physics draws whole (skin.DRAWN). Until #850's
     SKINS PR no document wore them: this held that."""
     groups = {group for palette in g.THEMES["Skin palette"].values() for group in palette}
-    caps = {f"{s} eyeball cap" for s in "LR"}
+    caps, pupils = {f"{s} eyeball cap" for s in "LR"}, {f"{s} pupil" for s in "LR"}  # a pupil in each cap (#1149)
     # every Shell, held by Seats, by glue or by nothing yet: what a document's parts are sorted by once it wears them
-    assert set(skin.SHELLS) == caps | {f"morty {n}" for n in g.SHELLS["morty"]}
+    assert set(skin.SHELLS) == caps | pupils | {f"morty {n}" for n in g.SHELLS["morty"]}
     on_seats = {
         "morty face",
         "morty hair crown",
@@ -55,7 +55,7 @@ def test_the_caps_and_mortys_shells_are_worn_and_mortys_are_printed_in_skin_colo
         "morty shirt back",
     }
     assert {s.shell for s in skin.SEATS} == caps | on_seats
-    assert g.SKINS == {"morty": "morty"} and set(skin.DRAWN) == {f"morty {n}" for n in g.SHELLS["morty"]}
+    assert g.SKINS == {"morty": "morty"} and set(skin.DRAWN) == {f"morty {n}" for n in g.SHELLS["morty"]} | pupils
     assert {n: g.PRINTED[f"morty {n}"] for n in g.SHELLS["morty"]} == {
         "hair crown": ("hair", "PLA Pure"),
         "hair back": ("hair", "PLA Pure"),
@@ -85,10 +85,11 @@ def test_the_face_sits_on_the_gimbal_frames_beam_and_comes_off_forward():
         assert s.boss > 0
 
 
-def test_each_brow_is_glued_on_the_face_and_rides_the_head_with_it():
+def test_each_brow_is_glued_on_the_face_and_each_pupil_in_its_cap_each_riding_with_it():
     """#850, #893: a brow has no Seat. It is laid on the face and glued there, and the face carries it on and off
-    the head."""
-    assert skin.GLUED == {"morty L brow": "morty face", "morty R brow": "morty face"}
+    the head; #1149: a pupil is glued in its eyeball cap's seat and turns with it."""
+    brows = {"morty L brow": "morty face", "morty R brow": "morty face"}
+    assert skin.GLUED == brows | {"L pupil": "L eyeball cap", "R pupil": "R eyeball cap"}
     assert not {s.shell for s in skin.SEATS} & skin.GLUED.keys()
     for brow, face in skin.GLUED.items():
         assert skin.MOTION[skin.region(brow)] == skin.MOTION[skin.region(face)]

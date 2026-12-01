@@ -65,10 +65,11 @@ SHIRT = ["morty shirt front:1", "morty shirt back:1"]  # his shirt's halves, on 
 def test_the_review_wears_mortys_skin_whatever_the_documents_wear():
     """#850, #998: the review shows the newest Skin, failing its wearing gates or not. Its own copy of the Stage 3
     document has every Shell cut from the Sculpt beside what the document has, and its Skin layer is those Shells and
-    the eyeball caps, the eye whites."""
+    the eyeball caps, the eye whites, with their pupils (#1149)."""
     worn = review.worn()
     assert len(SHELLS) == 8 and set(worn.parts) == set(STAGE.parts) | set(SHELLS)
-    assert {n for n, p in worn.parts.items() if review.layer(p.file) == "Skin"} == {*SHELLS, *CAPS}
+    pupils = {f"{s} pupil:1" for s in "LR"}
+    assert {n for n, p in worn.parts.items() if review.layer(p.file) == "Skin"} == {*SHELLS, *CAPS, *pupils}
     region = review.regions()
     head = ("hair crown", "hair back", "face", "L brow", "R brow", "chin")
     assert {region[f"morty {n}:1"] for n in head} == {"Skull"}

@@ -43,11 +43,11 @@ def test_each_liner_comes_off_its_yaw_bearing_the_way_it_went_on():
 
 def test_the_front_doors_show_the_mechanism_bare_of_every_shell():
     """#843: the front doors' Stage 3 drops the Skin's Shells, every one of its Skin's (#813: the default Preset's) and
-    the eyeball caps, and keeps the rest."""
+    the eyeball caps with their pupils (#1149), and keeps the rest."""
     doc = pictures.DRAWN[pictures.STAGE3][0]
     rest = {n: p.matrix for n, p in stages.STAGES[doc].parts.items()}
     bare = pictures.bare(doc, rest)
-    caps = {"L eyeball cap:1", "R eyeball cap:1"}
+    caps = {f"{s} {p}:1" for s in "LR" for p in ("eyeball cap", "pupil")}
     assert set(rest) - set(bare) == {n for n in rest if n.split()[0] in g.SKINS} | caps
     assert "gimbal frame:1" in bare and all(bare[n] is rest[n] for n in bare)
 

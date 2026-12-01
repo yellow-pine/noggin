@@ -182,6 +182,22 @@ def test_the_pitch_horn_pitches_each_eye_on_its_push_rod():
             _pinned(stage, posed, "pitch horn", pins)
 
 
+def test_each_pupil_rides_in_its_cap_in_its_palettes_pupils_filament():
+    """#1149: the pupil is glued in its cap's seat, so it turns with the cap at either end of the yaw and the pitch,
+    printed in the pupils' filament: Morty's the Cocoa Brown of his hair, the darkest of his four (Cansin, 2026-11-30:
+    four filaments, no fifth), the default Palette's black."""
+    stage = stages.STAGES["mech-back"]
+    for horn in ("yaw horn", "pitch horn"):
+        for deg in stage.horns[horn].limits:
+            posed = stages.pose(stage, horn, deg)
+            for side in gimbal.EYE:
+                pupil, cap = (f"{side} {p}:1" for p in ("pupil", "eyeball cap"))
+                moved = [posed.parts[n] @ np.linalg.inv(stage.parts[n].matrix) for n in (pupil, cap)]
+                assert moved[0] == pytest.approx(moved[1], abs=1e-9)
+    pupils = {name: g.filament(g.PRINTED["L pupil"][0], t)[:2] for name, t in g.PRESETS.items()}
+    assert pupils == {"Default build": ("PLA Pure", "Absolute Black"), "Morty": ("PLA Basic", "Cocoa Brown")}
+
+
 def test_each_stage_counts_the_fasteners_its_pivots_servos_and_head_mount_take():
     """#964: a Stage's fasteners, counted from the model's pivots, servos and head screws, by hand from the parts' bores:
     Stage 1's eyes take 22 shanks (the yaw 5, the pitch 8 with the bail's and each core's pair, the lid drives 9: each

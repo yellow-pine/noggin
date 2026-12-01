@@ -22,7 +22,12 @@ from model import gimbal as gm
 from model import morty, review, skin, stages
 
 MARGIN = skin.WALL + gm.LID_CLEAR_MM  # a Shell's wall, and its least room to a part it does not sit on
-VISIBLE = ("eyeball cap", "upper lid", "lower lid")  # seen through his eye openings, not hidden behind his Skin
+VISIBLE = (
+    "eyeball cap",
+    "pupil",
+    "upper lid",
+    "lower lid",
+)  # seen through his eye openings, not hidden behind his Skin
 HORNS = tuple(stages.eyes_sub().horns)  # the eyes'; a document's others move the gimbal against his Skin, or it past
 FRAME = "gimbal frame:1"  # what the eye gimbal rides
 STEPS = 11  # each servo's range, sampled
@@ -30,7 +35,7 @@ PITCH, FAR = 1.0, 6.0  # depth()'s voxel, and how far from his surface it measur
 
 
 def _parts(stage):
-    """The eyes Sub-assembly's parts in `stage` but the caps and lids."""
+    """The eyes Sub-assembly's parts in `stage` but the caps, their pupils and the lids."""
     return [n for n in stages.eyes_sub().parts if n in stage.parts and not any(v in n for v in VISIBLE)]
 
 
