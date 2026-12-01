@@ -470,14 +470,15 @@ KGF_CM = 0.0980665  # N.m
 
 def head(doc, model, bare=False):
     """(grams, centre of mass in the head's frame, mm) of what the Mech's tilt turns (neck.HEAD, the eye gimbal
-    and what rides the head mount), as the MJCF weighs and places them; bare: less its Skin's Shells (skin.DRAWN)."""
+    and what rides the head mount), as the MJCF weighs and places them; bare: less the Skin physics weighs on it alone
+    (stages.WEIGHED beyond stages.STAGES), not every Shell drawn whole (skin.DRAWN holds the pupils too, #1149)."""
     data = mujoco.MjData(model)
     mujoco.mj_kinematics(model, data)
     stage = stages.WEIGHED[doc]  # as spec() builds it
     horn = stage.horns["tilt horn"]
     rockers = horn.direct.driven if horn.direct else horn.loops[0].rockers
     rockers = [n for n in rockers if stages.stem(stage.parts[n].file) not in g.BONES]  # no body: spec()
-    ids = [model.body(n).id for n in rockers if not (bare and n.removesuffix(":1") in skin.DRAWN)]
+    ids = [model.body(n).id for n in rockers if not bare or n in stages.STAGES[doc].parts]
     ids += [i for i in range(1, model.nbody) if model.body(i).name.startswith(LOAD) and model.body_parentid[i] in ids]
     kg = model.body_mass[ids]
     com = (kg @ data.xipos[ids]) / kg.sum() * 1000  # the MJCF's root is the document's frame (up is z)
