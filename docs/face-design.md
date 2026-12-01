@@ -31,7 +31,7 @@ pick another in the header; the viewer mixes any Shape with any Palette.
 
 ## Colour groups and filaments
 
-Each Palette prints each of its category's Colour groups in one filament (at most four a Palette, Morty's five), each group's parts
+Each Palette prints each of its category's Colour groups in one filament (at most four a Palette), each group's parts
 as the model has them so far (model/geometry.py `THEMES` and `PRINTED`, the hexes the slicer's colour codes; the research behind the
 picks: docs/adr/0022).
 

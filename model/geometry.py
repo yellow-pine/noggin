@@ -62,10 +62,9 @@ def align_rows(to_origin, to_x=None, to_z=None, from_origin=(0, 0, 0), from_x=(1
 
 # Themes (#805, #819, docs/adr/0022): the Mech's look on four axes, a Shape and a Palette per category (the
 # Skeleton: the PETG parts, the Skin: the PLA Shells). The Palettes of a category share its Colour groups, so any paints
-# any Shape; each prints each group in one filament, at most 4 a Palette, but Morty's 5 with his black pupils (#1149):
-# (line, name, code, hex), the hex its slicer's filaments_color_codes.json (the picks' research: ADR 0022)
+# any Shape; each prints each group in one filament, at most 4 a Palette: (line, name, code, hex), the hex its slicer's
+# filaments_color_codes.json (the picks' research: ADR 0022)
 _BLACK = ("PETG Basic", "Black", "30105", "#000000")
-_PURE_BLACK = ("PLA Pure", "Absolute Black", "17101", "#000000")
 THEMES = {
     "Skeleton shape": ("realistic", "mechanical"),  # drawn as Bones, or in boxes and cylinders (MECHANICAL)
     "Skeleton palette": {
@@ -90,15 +89,15 @@ THEMES = {
         "morty": {
             "face": ("PLA Basic", "Beige", "10201", "#F7E6DE"),
             "hair": (brown := ("PLA Basic", "Cocoa Brown", "10802", "#6F5034")),
-            "pupils": _PURE_BLACK,  # his Sculpt's dots (#1149)
+            "pupils": brown,  # his Sculpt's dots, in the darkest of his four (Cansin, 2026-11-30, #1149)
             "clothes": ("PLA Matte", "Lemon Yellow", "11400", "#F7D959"),  # shirt and collar
             "eye whites": ("PLA Basic", "Jade White", "10100", "#FFFFFF"),
             "accessories": brown,
         },
         "default": {  # #813: PLA Pure, all four owned
             "face": ("PLA Pure", "Milky Pink", "17200", "#F7CED7"),
-            "hair": _PURE_BLACK,
-            "pupils": _PURE_BLACK,
+            "hair": (black := ("PLA Pure", "Absolute Black", "17101", "#000000")),
+            "pupils": black,
             "clothes": (white := ("PLA Pure", "Pure White", "17100", "#FFFFFF")),
             "eye whites": white,
             "accessories": ("PLA Pure", "Apricot", "17300", "#FFB673"),

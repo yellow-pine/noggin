@@ -182,9 +182,10 @@ def test_the_pitch_horn_pitches_each_eye_on_its_push_rod():
             _pinned(stage, posed, "pitch horn", pins)
 
 
-def test_each_pupil_rides_in_its_cap_black_in_every_preset():
+def test_each_pupil_rides_in_its_cap_in_its_palettes_pupils_filament():
     """#1149: the pupil is glued in its cap's seat, so it turns with the cap at either end of the yaw and the pitch,
-    printed in the pupils' filament: black in every Preset, Morty's (his Sculpt's dots) and the default one."""
+    printed in the pupils' filament: Morty's the Cocoa Brown of his hair, the darkest of his four (Cansin, 2026-11-30:
+    four filaments, no fifth), the default Palette's black."""
     stage = stages.STAGES["mech-back"]
     for horn in ("yaw horn", "pitch horn"):
         for deg in stage.horns[horn].limits:
@@ -193,7 +194,8 @@ def test_each_pupil_rides_in_its_cap_black_in_every_preset():
                 pupil, cap = (f"{side} {p}:1" for p in ("pupil", "eyeball cap"))
                 moved = [posed.parts[n] @ np.linalg.inv(stage.parts[n].matrix) for n in (pupil, cap)]
                 assert moved[0] == pytest.approx(moved[1], abs=1e-9)
-    assert {g.filament(g.PRINTED[f"{s} pupil"][0], t)[3] for s in "LR" for t in g.PRESETS.values()} == {"#000000"}
+    pupils = {name: g.filament(g.PRINTED["L pupil"][0], t)[:2] for name, t in g.PRESETS.items()}
+    assert pupils == {"Default build": ("PLA Pure", "Absolute Black"), "Morty": ("PLA Basic", "Cocoa Brown")}
 
 
 def test_each_stage_counts_the_fasteners_its_pivots_servos_and_head_mount_take():
