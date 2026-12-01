@@ -75,6 +75,21 @@ LIFT = (
 )
 
 
+# His mouth (Cansin, 2026-11-30, #893's seventeenth round on #1148): one piece in the hair's filament, glued in the chin
+# and riding the jaw with it (skin.GLUED). Its flange backs the chin's seam along the mouth line, so the seam reads as
+# his drawn mouth line, and the mouth's corners down the chin's sides CORNER from the mouth line's ends: in the chin,
+# BAND into it from its edge, MOUTH under his surface (ADR 0027's margin: the chin's inside, and the glue's room under
+# it), and PAST its edge under the face, FLANGE under his surface, where the face keeps its whole wall as the jaw opens
+# (#1148's D findings: at 2.1 the face's wall had to give way to 1.53 mm). Its lining runs on from the flange, WEB under
+# his surface behind the upper lip, up to a floor TOP over the mandible's inner arch and back to BACK, so the open mouth
+# shows a dark mouth, not bone. All of it is LINER thick, and it gives way to the mechanism (_given_way_to_the_jaws()):
+# what the jaw's range brings near it, and the chin's boss (in the head's frame, mm; inferred, #1148 measured them)
+MOUTH, FLANGE, WEB, LINER = 2.1, 2.9, 3.5, 1.2
+PAST, CORNER, BAND = 1.5, 4.0, 4.0
+TOP, BACK = -65.0, 25.0
+MOUTHS = ((-45.0, -45.0, -100.0), (45.0, 40.0, -50.0))  # the box its depths are measured in, round the mouth
+
+
 # His shirt is two Shells (Cansin, 2026-11-29, #893's eleventh round: a one-piece shirt comes off only with the head),
 # cut on a seam across y at this, in the head's frame, mm: over each shoulder and down each arm's side, where his arms
 # are widest (x +-97). The front comes off forward, the back backward (skin.DIRECTIONS)
@@ -417,6 +432,74 @@ def seated(name, solid, whole, other=None, turns=()):
     return solid
 
 
+def _given_way_to_the_jaws(solid, seat):
+    """`solid`, riding the jaw, less wherever another part comes within SEAM of it over the jaw's range, as the jaw
+    sees it (_given_way()): every part of the document and its mechanical one but the Skin's and the bones (the worn
+    bones are carved round the Shells, model/skeleton), and the chin's boss on its Seat `seat`, its disc and SEAM
+    more round it."""
+    lo, hi = (np.array(b) - PAD * k for b, k in zip(np.reshape(solid.bounding_box(), (2, 3)), (1, -1), strict=True))
+    free = np.ones(np.ceil((hi - lo) / REACH).astype(int) + 1, bool)
+    hinge, jaw = np.array(neck.HEAD_AXES["jaw"][0]), f"{skin.MOTION['jaw']}:1"
+    eyes = stages.align(*stages.DOCS[morty.DOC]["eyes"])
+    corners = np.array([(y, z) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
+    ring = np.linalg.norm(corners - hinge[1:], axis=1).max() + 20.0  # what turns round the hinge further never comes
+    turns = []
+    for doc in (morty.DOC, morty.DOC + g.SKELETON_SUFFIX["mechanical"]):
+        stage = stages.STAGES[doc]
+        cloud = {}
+        for n, p in stage.parts.items():
+            if stages.stem(p.file) in {*skin.SHELLS, *g.BONES}:
+                continue
+            triangles = trimesh.load(p.file, force="mesh").triangles
+            at = _turned(triangles.reshape(-1, 3), np.linalg.inv(eyes) @ p.matrix).reshape(-1, 3, 3)
+            keep = (at[:, :, 0].max(axis=1) > lo[0]) & (at[:, :, 0].min(axis=1) < hi[0])
+            keep &= np.linalg.norm(at[:, :, 1:] - hinge[1:], axis=2).min(axis=1) < ring
+            if keep.any():
+                cloud[n] = _points(triangles[keep], 0.5 * REACH)
+        rest = stage.parts[jaw].matrix
+        for deg in np.linspace(*stage.horns["jaw horn"].limits, 501):
+            posed = stages.pose(stage, "jaw horn", deg).parts
+            back = np.linalg.inv(eyes) @ rest @ np.linalg.inv(posed[jaw])  # the document as the jaw sees it
+            turns.append(posed[jaw] @ np.linalg.inv(rest))
+            for n, p in cloud.items():
+                q = _turned(p, back @ posed[n])
+                q = q[((q > lo) & (q < hi)).all(axis=1)]
+                free[tuple(np.rint((q - lo) / REACH).astype(int).T)] = False
+    far = ndimage.distance_transform_edt(free).astype(np.float32) * REACH
+
+    def reach(points):
+        cells = np.rint((points - lo) / REACH).astype(int)
+        ok = ((cells >= 0) & (cells < far.shape)).all(axis=1)
+        out = np.full(len(points), np.float32(PAD))
+        out[ok] = far[tuple(cells[ok].T)]
+        return out
+
+    step = max(map(_angle, turns[:500], turns[1:501], strict=True))
+    solid = _given_way(solid, reach, hinge, step, (lo, hi))
+    boss = _disc(skin.PAD_R + SEAM, -SEAM, skin.GAP + seat.boss + SEAM).transform(np.array(skin.frame(seat))[:3])
+    return solid - boss
+
+
+def mouth(whole):
+    """His mouth (MOUTH): its flange behind the chin's seam along the mouth line and at its corners, its lining on
+    from it behind the upper lip to a floor over the jaw, one piece, given way to the mechanism. `whole` is the outer
+    skin's solid."""
+    low, high = np.array(MOUTHS)
+    near = whole ^ m3.Manifold.cube(high - low).translate(low)
+    depth = {d: under(near, d, FINE) for d in (MOUTH, FLANGE, WEB, WEB + LINER)}
+    _, cut = skin.cuts()["mouth"]
+    (x0, z0), (x1, z1) = skin.contour("mouth")[[0, -1]]  # its corners
+    foot = min(z0, z1) - CORNER
+    inside, past = _swept("front", cut), _swept("front", cut, grow=PAST)
+    flange = (inside - _swept("front", cut, grow=-BAND)) ^ (depth[MOUTH] - depth[WEB + LINER])
+    flange += (past - inside) ^ (depth[FLANGE] - depth[WEB + LINER])
+    flange = flange.trim_by_plane((0, 0, 1), foot)
+    block = m3.Manifold.cube((x1 - x0, skin.FAR, TOP - foot)).translate((x0, BACK - skin.FAR, foot)) ^ depth[WEB]
+    lining = block - block.translate((0.0, LINER, -LINER))
+    (seat,) = (s for s in skin.SEATS if s.shell == "morty chin")
+    return _given_way_to_the_jaws(flange + lining, seat)
+
+
 def sculpt():
     """The Sculpt (a manifold3d solid) in the head's frame at rest, from UNDER below the base plane up."""
     mesh = trimesh.load(os.path.join(stages.REPO, morty.SCULPT), process=False).apply_transform(head())
@@ -461,6 +544,7 @@ def shells():
         out[brow] = (skinned ^ cuts[brow]) - under_a_brow
         out["face"] -= grown(brow, FIT) - under_its_bed
     out["face"], shirt = cleared(out["face"], wall ^ grown("collar", -SEAM), hair, out["chin"])
+    out["mouth"] = mouth(whole)
     # his shirt in front and back halves on SPLIT's seam, the back with its openings
     out["shirt front"] = shirt.trim_by_plane((0, -1, 0), SEAM / 2 - SPLIT)
     out["shirt back"] = shirt.trim_by_plane((0, 1, 0), SPLIT + SEAM / 2) - openings()

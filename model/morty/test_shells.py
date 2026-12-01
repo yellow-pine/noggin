@@ -17,7 +17,8 @@ from model.morty import shells
 from model.test_skin import _inside
 
 pytestmark = pytest.mark.model
-NAMES = [f"morty {n}" for n in g.SHELLS["morty"]]
+NAMES = [f"morty {n}" for n in g.SHELLS["morty"] if n != "mouth"]  # his skin: his mouth lies inside it (#1148)
+MOUTH = "morty mouth"
 HAIR = ["morty hair crown", "morty hair back"]
 SHIRT = ["morty shirt front", "morty shirt back"]
 # What gives way to a Shell that moves against it (shells.cleared()), measured. The shirt to the turning head and the
@@ -41,6 +42,11 @@ RIM_OUT = 3.0
 @pytest.fixture(scope="module")
 def built():
     return {name: trimesh.load(stages.stl(name), process=False) for name in NAMES}
+
+
+@pytest.fixture(scope="module")
+def mouth():
+    return trimesh.load(stages.stl(MOUTH), process=False)
 
 
 @pytest.fixture(scope="module")
@@ -516,11 +522,38 @@ def test_each_brow_is_laid_on_the_face_which_runs_on_under_it(built, outer):
         assert np.linalg.norm(below - gm.EYE[side], axis=1).min() > gm.LIDS_SHELL[1] + 0.5, side  # 38.97 measured
 
 
+def test_his_mouth_is_one_piece_glued_in_the_chin_under_his_surface(built, mouth, outer):
+    """#1148 (Cansin, 2026-11-30): his mouth is one closed piece, glued in the chin (skin.GLUED), never nearer his
+    surface than shells.MOUTH (ADR 0027's margin; the grid's rounding allowed, 0.2 mm), nor touching the chin: its
+    band in the chin lies the glue's room off the chin's inside, 0.3 to 0.7 mm. It is shells.LINER thick or more."""
+    m = trimesh.Trimesh(mouth.vertices, mouth.faces)
+    assert m.is_watertight and m.is_winding_consistent and m.volume > 0 and m.body_count == 1
+    surface = cKDTree(shells._points(outer.triangles[_box(outer.triangles_center, shells.MOUTHS)], 0.3))
+    assert surface.query(m.triangles_center, workers=-1)[0].min() > shells.MOUTH - 0.2
+    solid = _solids({MOUTH: mouth, "morty chin": built["morty chin"]})
+    assert 0.3 < solid[MOUTH].min_gap(solid["morty chin"], 5.0) < 0.7
+    assert 1.0 < m.volume / 1000 * g.MATERIALS["PLA Pure"]["density_g_cm3"] < 10.0  # g
+
+
+def test_his_mouth_backs_the_chins_seam_along_the_mouth_line_and_down_its_corners(built, mouth):
+    """#1148 (Cansin, 2026-11-30): seen from the front at rest, his mouth stands behind the seam's whole gap along the
+    mouth line, the chin's top edge, and down the chin's sides shells.CORNER from the mouth line's ends, so the seam
+    reads as his dark mouth line."""
+    solid = _solids({MOUTH: mouth})[MOUTH]
+    line = skin.contour("mouth", 0.5)
+    (x0, z0), (x1, z1) = line[[0, -1]]
+    seam = [(x, z + shells.SEAM / 2) for x, z in line[1:-1]]  # the gap's middle over the mouth line
+    seam += [(x - shells.SEAM / 2 * s, z - d) for x, z, s in ((x0, z0, 1), (x1, z1, -1)) for d in (0.5, 2.0, 3.5)]
+    ray = m3.Manifold.cube((0.2, skin.FAR, 0.2), True)
+    for x, z in seam:
+        assert not (solid ^ ray.translate((x, -skin.FAR / 2, z))).is_empty(), (x, z)
+
+
 @pytest.mark.parametrize("jaw", [0.0, 0.07, 0.5, 1.0])
 def test_no_seam_closes_as_the_head_turns_and_the_jaw_opens(built, jaw):
     """#850: through tilt and pan together (13 poses each way, none the cutter's own but the ends) with the jaw at
-    `jaw` of its range, the hair, the face and the chin stay gm.LID_CLEAR_MM off the fixed shirt, and the chin off the
-    face and the hair it opens away from."""
+    `jaw` of its range, the hair, the face and the chin stay gm.LID_CLEAR_MM off the fixed shirt, and the chin and his
+    mouth in it off the face and the hair they open away from: the face keeps its whole wall (#1148)."""
     solid = _solids(built)
     stage, eyes = stages.STAGES[morty.DOC], stages.align(*stages.DOCS[morty.DOC]["eyes"])
 
@@ -537,8 +570,10 @@ def test_no_seam_closes_as_the_head_turns_and_the_jaw_opens(built, jaw):
     opened = moved("jaw horn", "jaw:1", 1.0 - jaw)  # its horn's high end is the jaw shut
     chin = solid["morty chin"].transform(opened[:3])
     near = {}
+    lip = _solids({MOUTH: trimesh.load(stages.stl(MOUTH), process=False)})[MOUTH].transform(opened[:3])
     for other in ("morty face", *HAIR):
         near[other, "chin"] = chin.min_gap(solid[other], 5.0)
+        near[other, "mouth"] = lip.min_gap(solid[other], 5.0)  # in the chin, behind the face's wall (#1148)
     for tilt in np.linspace(0, 1, 13):
         for pan in np.linspace(0, 1, 13):
             turn = moved("tilt horn", "gimbal frame:1", tilt) @ moved("pan horn", "gimbal frame:1", pan)
