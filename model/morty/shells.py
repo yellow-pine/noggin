@@ -86,8 +86,11 @@ LIFT = (
 # what the jaw's range brings near it, and the chin's boss (in the head's frame, mm; inferred, #1148 measured them)
 MOUTH, FLANGE, WEB, LINER = 2.1, 2.9, 3.5, 1.2
 PAST, CORNER, BAND = 1.5, 4.0, 4.0
-TOP, BACK = -65.0, 25.0
-MOUTHS = ((-45.0, -45.0, -100.0), (45.0, 40.0, -50.0))  # the box its depths are measured in, round the mouth
+# the floor's top: under the gimbal frame's beam as the jaw sees it over its range (z -63.0 at its lowest) with SEAM
+# and the grids' rounding (_given_way()), so the floor runs on whole under it to the mouth servo
+TOP, BACK = -66.5, 25.0
+# the box its depths are measured in, round the mouth: its own and 8 mm, past where the box's cut faces reach in
+MOUTHS = ((-38.0, -35.0, -92.0), (38.0, 33.0, -58.0))
 
 
 # His shirt is two Shells (Cansin, 2026-11-29, #893's eleventh round: a one-piece shirt comes off only with the head),
@@ -441,30 +444,42 @@ def _given_way_to_the_jaws(solid, seat):
     free = np.ones(np.ceil((hi - lo) / REACH).astype(int) + 1, bool)
     hinge, jaw = np.array(neck.HEAD_AXES["jaw"][0]), f"{skin.MOTION['jaw']}:1"
     eyes = stages.align(*stages.DOCS[morty.DOC]["eyes"])
-    corners = np.array([(y, z) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
-    ring = np.linalg.norm(corners - hinge[1:], axis=1).max() + 20.0  # what turns round the hinge further never comes
-    turns = []
+    # what turns about the hinge comes into the box only from its ring round the hinge and its sector, widened by the
+    # jaw's turn either way: the head's parts as the jaw sees them (the mouth servo's horn and bar stay near it)
+    corners = np.array([(y, z) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]) - hinge[1:]
+    ring = np.linalg.norm(np.clip(hinge[1:], lo[1:], hi[1:]) - hinge[1:]), np.linalg.norm(corners, axis=1).max()
+    middle = np.arctan2(*(corners.mean(axis=0)[::-1]))
+    sector = np.abs(np.angle(np.exp(1j * (np.arctan2(corners[:, 1], corners[:, 0]) - middle)))).max()
+    pairs = []
     for doc in (morty.DOC, morty.DOC + g.SKELETON_SUFFIX["mechanical"]):
         stage = stages.STAGES[doc]
+        rest = stage.parts[jaw].matrix
+        low, high = stage.horns["jaw horn"].limits
+        opened = stages.pose(stage, "jaw horn", low).parts[jaw] @ np.linalg.inv(rest)
+        span = _angle(np.eye(4), opened)
         cloud = {}
         for n, p in stage.parts.items():
             if stages.stem(p.file) in {*skin.SHELLS, *g.BONES}:
                 continue
             triangles = trimesh.load(p.file, force="mesh").triangles
-            at = _turned(triangles.reshape(-1, 3), np.linalg.inv(eyes) @ p.matrix).reshape(-1, 3, 3)
-            keep = (at[:, :, 0].max(axis=1) > lo[0]) & (at[:, :, 0].min(axis=1) < hi[0])
-            keep &= np.linalg.norm(at[:, :, 1:] - hinge[1:], axis=2).min(axis=1) < ring
+            size = np.linalg.norm(triangles - triangles.mean(axis=1, keepdims=True), axis=2).max(axis=1)
+            at = _turned(triangles.mean(axis=1), np.linalg.inv(eyes) @ p.matrix)[:, 1:] - hinge[1:]
+            r, a = np.linalg.norm(at, axis=1), np.arctan2(at[:, 1], at[:, 0])
+            keep = (r > ring[0] - PAD - size) & (r < ring[1] + PAD + size)
+            off = np.abs(np.angle(np.exp(1j * (a - middle))))
+            keep &= off < sector + span + np.radians(5) + size / np.maximum(r, 1.0)
             if keep.any():
-                cloud[n] = _points(triangles[keep], 0.5 * REACH)
-        rest = stage.parts[jaw].matrix
-        for deg in np.linspace(*stage.horns["jaw horn"].limits, 501):
+                cloud[n] = _points(triangles[keep], 0.7 * REACH)
+        steps = []
+        for deg in np.linspace(low, high, int(np.ceil(np.degrees(span) / (2 * TURN))) + 1):
             posed = stages.pose(stage, "jaw horn", deg).parts
             back = np.linalg.inv(eyes) @ rest @ np.linalg.inv(posed[jaw])  # the document as the jaw sees it
-            turns.append(posed[jaw] @ np.linalg.inv(rest))
+            steps.append(posed[jaw] @ np.linalg.inv(rest))
             for n, p in cloud.items():
                 q = _turned(p, back @ posed[n])
                 q = q[((q > lo) & (q < hi)).all(axis=1)]
                 free[tuple(np.rint((q - lo) / REACH).astype(int).T)] = False
+        pairs += list(zip(steps, steps[1:], strict=False))
     far = ndimage.distance_transform_edt(free).astype(np.float32) * REACH
 
     def reach(points):
@@ -474,8 +489,7 @@ def _given_way_to_the_jaws(solid, seat):
         out[ok] = far[tuple(cells[ok].T)]
         return out
 
-    step = max(map(_angle, turns[:500], turns[1:501], strict=True))
-    solid = _given_way(solid, reach, hinge, step, (lo, hi))
+    solid = _given_way(solid, reach, hinge, max(_angle(a, b) for a, b in pairs), (lo, hi))
     boss = _disc(skin.PAD_R + SEAM, -SEAM, skin.GAP + seat.boss + SEAM).transform(np.array(skin.frame(seat))[:3])
     return solid - boss
 
