@@ -98,8 +98,8 @@ PUPIL_DEPTH = 3.0  # the pupil's seat in the cap, at its middle
 
 
 def _pupil(side, inset=0.0):
-    """Morty's `side` pupil (#1149): every way out from his eye's centre inside his Sculpt's own (skin.cuts(): a round
-    disc on his eyeball, 9 deg outward), its outline `inset` mm in all round on the cap's dome, turned gm.TOE_IN
+    """Morty's `side` pupil (#1149): every way out from his eye's centre inside his Sculpt's own (skin.cuts(): the raised
+    disc on his eyeball, 20 by 22 deg about a way 9.85 deg outward), its outline `inset` mm in all round on the cap's dome, turned gm.TOE_IN
     toward the other eye (#630), out from a plane PUPIL_DEPTH under the dome at its middle, `inset` short of it."""
     p = sk.cuts()[f"{side} pupil"][1] - np.array(gm.EYE[side])[[0, 2]]
     c = p.mean(axis=0)
