@@ -38,11 +38,14 @@
 > Shells cut from his Sculpt; until they are, the shape draws the document as it is), its Palettes morty and default,
 > and the Presets the Default build and Morty. No Skin shape has Shells (`SKINS`), so no document is drawn dressed
 > (`DRESSED`). Bart (#913) and Cansin (#917) return when each has a Sculpt to be cut from.
+> Amended 2026-11-30 (#1149): Morty's Palette prints five filaments, his pupils in the black PLA Pure the default
+> Palette owns beside his four: his Sculpt's pupils are black dots, and none of his four is black. Every other Palette
+> keeps at most four.
 
 The Mech's look is a Theme (GLOSSARY): one value of each category, today the Skeleton (the PETG parts:
 `realistic`, every part drawn as Bones, or `mechanical`, ADR 0020's plain style) and the Skin (the magnetic PLA Shells:
 `morty` or `bart`); the default is `realistic` and `morty`, which the README, the site's first visit and the default
-renders show. Each value names, for each of its category's Colour groups (at most four), the Bambu filament it is
+renders show. Each value names, for each of its category's Colour groups (at most four, Morty's five), the Bambu filament it is
 printed in, by line, name, code and the hex BambuStudio's `filaments_color_codes.json` gives it. That data has one
 source, model/geometry.py `THEMES` (ADR 0011): each printed part carries its Colour group (`PRINTED`), and the
 pictures, the viewer's GLBs, `just view`, the build guides and the docs read the colour from the document's Theme.

@@ -31,7 +31,7 @@ pick another in the header; the viewer mixes any Shape with any Palette.
 
 ## Colour groups and filaments
 
-Each Palette prints each of its category's Colour groups in one filament (at most four a Palette), each group's parts
+Each Palette prints each of its category's Colour groups in one filament (at most four a Palette, Morty's five), each group's parts
 as the model has them so far (model/geometry.py `THEMES` and `PRINTED`, the hexes the slicer's colour codes; the research behind the
 picks: docs/adr/0022).
 
@@ -56,8 +56,8 @@ face give way where the head and the jaw move against them (docs/adr/0029). *Upc
 the hair and the shirt, for a plug.*
 
 What the model has of them today (model/skin.py, model/printed/skin.py):
-- the eyeball caps (eye whites, each Character's largest), each on its core's Seat, with a jagged seat in its front
-  for a pupil, keyed by its shape with 0.15 mm of play a side and turned toward the other eye;
+- the eyeball caps (eye whites, each Character's largest), each on its core's Seat, with a seat in its front for
+  its pupil (pupils), his Sculpt's own disc, glued in with 0.15 mm of play a side and turned toward the other eye;
 - his contours (model/contours.json) and the cuts they make on his sculpt (`cuts()`): the hair above and behind his
   hairline, each eye white its whole eye dome, the pupils, the jaw under the mouth line and the shirt under the
   collar, which colour the review's reference (model/review);
