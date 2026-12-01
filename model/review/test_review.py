@@ -59,6 +59,7 @@ def test_the_bones_ride_their_regions():
 
 SHELLS = [f"{k} {n}:1" for k, names in g.SHELLS.items() for n in names]  # every Shell cut from a Sculpt
 CAPS = ["L eyeball cap:1", "R eyeball cap:1"]  # the eye whites, the mechanism's own
+PUPILS = ["L pupil:1", "R pupil:1"]  # each glued in its cap (#1149)
 SHIRT = ["morty shirt front:1", "morty shirt back:1"]  # his shirt's halves, on the fixed body
 
 
@@ -68,8 +69,7 @@ def test_the_review_wears_mortys_skin_whatever_the_documents_wear():
     the eyeball caps, the eye whites, with their pupils (#1149)."""
     worn = review.worn()
     assert len(SHELLS) == 8 and set(worn.parts) == set(STAGE.parts) | set(SHELLS)
-    pupils = {f"{s} pupil:1" for s in "LR"}
-    assert {n for n, p in worn.parts.items() if review.layer(p.file) == "Skin"} == {*SHELLS, *CAPS, *pupils}
+    assert {n for n, p in worn.parts.items() if review.layer(p.file) == "Skin"} == {*SHELLS, *CAPS, *PUPILS}
     region = review.regions()
     head = ("hair crown", "hair back", "face", "L brow", "R brow", "chin")
     assert {region[f"morty {n}:1"] for n in head} == {"Skull"}
@@ -358,11 +358,11 @@ def test_each_layer_has_its_regions_at_its_alpha_and_helpers_are_hidden(blend):
 
 
 def test_the_skin_layer_is_mortys_shells_and_the_caps_in_the_skins_colours_each_with_what_carries_it(blend):
-    """#850: the eight Shells cut from the Sculpt and the eyeball caps, seen when the file opens, each in its Colour
-    group's filament (the Default Skin palette: the brows in the hair's) at the Skin's alpha; through the loop the
-    hair, the face, the brows and the chin stay on what carries them and the shirt never moves."""
+    """#850: the eight Shells cut from the Sculpt and the eyeball caps with their pupils (#1149), seen when the file
+    opens, each in its Colour group's filament (the Default Skin palette: the brows in the hair's) at the Skin's alpha;
+    through the loop the hair, the face, the brows and the chin stay on what carries them and the shirt never moves."""
     layer = blend["skin_layer"]
-    assert set(layer) == {*SHELLS, *CAPS}
+    assert set(layer) == {*SHELLS, *CAPS, *PUPILS}
     for part, shell in layer.items():
         hex_ = g.filament(g.PRINTED[part.removesuffix(":1")][0], review.PRESET)[3]
         srgb = [int(hex_[i : i + 2], 16) / 255 for i in (1, 3, 5)]
