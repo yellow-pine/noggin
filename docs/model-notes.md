@@ -32,7 +32,7 @@ Decisions that are not in the code. Vocabulary: GLOSSARY.md (Model section); str
   shininess 0.5).
 - Look (Cansin's pick, style B): satin plastic (roughness 0.45, low specular) mixed 45/55 with a two-step toon
   shadow and one small highlight band, grey lines on silhouettes and creases (faces more than 60 degrees apart, so
-  STL facets draw none; their width blender.py ART_PX in the pictures, LINE_PX in the web viewer), one key light at the camera's upper right, a transparent background. STL facets are
+  STL facets draw none; their width blender.py ART_PX in the pictures and the web viewer, #1148), one key light at the camera's upper right, a transparent background. STL facets are
   smoothed by angle (35 degrees) with weighted normals; pupils are lifted 0.3 mm off the eyeball so their outline stays
   whole. For CI's software GL (Cansin, 2026-11-01, #226, #276; docs/research/2026-11-01-render-profile.md): Blender's
   Line Art draws the lines (Freestyle took ~90 % of a frame on one thread). Tuned for speed (Cansin, 2026-11-02, #470; the render

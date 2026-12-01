@@ -200,14 +200,18 @@ function mount(root) {
           "dot(normal, normalize(directionalLights[0].direction + geometryViewDir))) * " +
           "step(1e-4, reflectedLight.directDiffuse.g));\n#include <opaque_fragment>");  // none in shadow, as in Eevee
       };
+      if (!shows(link.part, partOf(o))) {
+        Object.assign(o.material, { transparent: true, opacity: GHOST, depthWrite: false }), o.castShadow = false;
+        continue;
+      }
+      shown++;
+      if (o.userData.unlined) continue;  // a lid or liner behind an eye opening's rim (web/build.py unlined, #1148)
       // split normals at sharp edges would open the hull at every corner: it gets smooth ones
       const h = mergeVertices(new THREE.BufferGeometry().setAttribute("position", g.attributes.position).setIndex(g.index));
       h.computeVertexNormals();
       const lines = new LineSegmentsGeometry().fromEdgesGeometry(new THREE.EdgesGeometry(g, look.crease));
-      if (shows(link.part, partOf(o))) {
-        o.userData.lines = [new THREE.Mesh(h, hulls[0]), new LineSegments2(lines, creases[0])];  // repaint picks the ink
-        o.add(...o.userData.lines), shown++;
-      } else Object.assign(o.material, { transparent: true, opacity: GHOST, depthWrite: false }), o.castShadow = false;
+      o.userData.lines = [new THREE.Mesh(h, hulls[0]), new LineSegments2(lines, creases[0])];  // repaint picks the ink
+      o.add(...o.userData.lines);
     }
     if (!link.part) return;
     if (!shown) console.error(`no part ${link.part} in ${file}`);  // a part= naming none: the smoke test fails on it

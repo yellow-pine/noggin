@@ -69,6 +69,9 @@
 > reset icon, labelled for screen readers, that appears once the reader turned it and brings the camera back to the
 > view it opened on; /viewer keeps its bar, zoom and pan. The black Skeleton's lift (a charcoal whose ramp, highlight
 > and lines still read) is one look number Blender writes into the GLB's extras, so the viewer holds none of its own.
+> Amended 2026-11-30 (#1148, Cansin's pick): lines are the pictures' width (`line_px` is blender.py ART_PX, 1.25;
+> 2.5 stacked into a dark ring round each eye), and on a Stage wearing a Skin the lids and liners inside each eye
+> opening draw none (their node's extras `unlined`, web/build.py).
 
 The README's stills and GIFs show the Mech from fixed angles. The web viewer is a public page on GitHub Pages
 (yellow-pine.github.io/noggin, linked from the README) where anyone can orbit and zoom a Stage, play each gesture and

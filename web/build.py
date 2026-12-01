@@ -16,12 +16,13 @@ import sys
 import tempfile
 
 from model import geometry as g
-from model import trajectories
+from model import stages, trajectories
 from model.render import pictures, scene
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "glb.py")
 BARE = "-bare"  # a Stage 3 GLB without its Skin, its full bones on (#876): the viewer's Skin shape none
+UNLINED = ("upper lid", "lower lid", "eye liner")  # inside each eye opening, drawn without lines (unlined, #1148)
 # what the site serves: the Mech's Stages (#720, ADR 0019), Stage 3 bare too
 PUBLIC = {doc: doc + ".glb" for doc in g.STAGES} | {doc + BARE: doc + BARE + ".glb" for doc in g.MECH}
 PUBLIC |= {doc: doc + ".glb" for doc in g.DRESSED}  # Stage 3 in each other Skin shape drawn (#813)
@@ -54,11 +55,22 @@ def glb(name, path):
         parts = {n: parts[n] for n in rest}  # the full bones in a bare GLB alone
         spec = {"parts": parts, "motions": motions, "rest": rest, "fps": trajectories.FPS, "out": path}
         spec["explode"] = explode(name)
+        spec["unlined"] = sorted(unlined(name))
         job = os.path.join(tmp, "job.json")
         json.dump(spec, open(job, "w"))
         r = subprocess.run([pictures.BLENDER, "-b", "-P", SCRIPT, "--", job], capture_output=True, text=True)
     if r.returncode or not os.path.isfile(path):
         sys.exit(f"Blender failed on {doc}:\n{r.stdout[-3000:]}\n{r.stderr[-3000:]}")
+
+
+def unlined(name):
+    """The parts of the GLB named that the page draws without lines (their node's extras): each eye's lids and liner,
+    whose edges lie behind the face's rim, where lines stacked into a dark ring round the eye (Cansin, #1148). Without
+    a Skin's Shells there is no opening, and every part keeps its lines."""
+    parts = {n: n.split(":")[0] for n in shown(name, stages.STAGES[document(name)].parts)}
+    if not set(parts.values()) & {f"{skin} {shell}" for skin, shells in g.SHELLS.items() for shell in shells}:
+        return set()
+    return {n for n, kind in parts.items() if kind.removeprefix("L ").removeprefix("R ") in UNLINED}
 
 
 def explode(name):

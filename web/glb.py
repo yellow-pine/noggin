@@ -42,6 +42,8 @@ def main(job):
             ob.animation_data.action = None
         ob.matrix_world = Matrix(job["rest"][name])  # at rest when nothing plays
         ob["explode"] = job["explode"][name]  # the node's extras: its offsets at each Explode level (web/build.py)
+        if name in job["unlined"]:
+            ob["unlined"] = True  # the page draws it without lines (web/build.py unlined, #1148)
     # style B for the page (site/src/viewer/viewer.mjs reads the scene's extras alone): the light a part gets per N.L
     # of the key light, 256 steps from -1 to 1 (three.js MeshToonMaterial's gradientMap), as Eevee lights the pictures:
     # TOON of the toon ramp on the diffuse light (the 0.8 grey Diffuse BSDF under the sun) plus the rest satin. A probe
@@ -49,7 +51,7 @@ def main(job):
     sun = [look.SUN / math.pi * max((i + 0.5) / 128 - 1, 0) for i in range(256)]
     ramp = [look.TOON * (1.0 if 0.8 * x > look.SHADOW_AT else look.SHADOW) + (1 - look.TOON) * x for x in sun]
     for k, v in {
-        "line_px": look.LINE_PX,
+        "line_px": look.ART_PX,  # the pictures' width (#1148)
         "line_at": 640,  # line_px holds with the Stage framed as in a 4:3 picture this wide, the hero GIF (#211, #271)
         "crease": look.CREASE,
         "ramp": ramp,

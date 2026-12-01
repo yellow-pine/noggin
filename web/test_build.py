@@ -54,7 +54,7 @@ def test_the_glb_carries_every_look_number_the_page_reads(glb):
     _, g = glb
     look, read = g["scenes"][g["scene"]]["extras"], set(re.findall(r"\blook\.(\w+)", MODULE))
     assert read and read <= set(look)
-    assert look["line_px"] == 2.5 and look["crease"] == 60  # docs/model-notes.md, style B
+    assert look["line_px"] == 1.25 and look["crease"] == 60  # the pictures' lines' width (#276, #1148), style B
     assert look["line_at"] == 640  # lines scale with the canvas: line_px at 640 px wide (Cansin, #211)
     # black drawn as Blender's charcoal, its lines in the pictures' grey (#914): blender.py imports bpy, so read as text
     drawn = open(os.path.join(build.HERE, "..", "model", "render", "blender.py")).read()
@@ -106,6 +106,21 @@ def test_each_part_carries_its_explode_offsets_the_page_moves_it_by(glb):
     assert extras.keys() == want.keys()
     for n, offsets in want.items():
         assert extras[n] == pytest.approx(offsets, abs=1e-6), n
+
+
+def test_the_lids_and_liners_inside_each_eye_opening_draw_no_lines():
+    """#1148 (Cansin's pick B): their edges lie behind the face's rim, where the viewer's lines stacked into a ring
+    3.3 mm wide round each eye (his Sculpt's own outline is 1.2). Every other part keeps its lines, and with no Skin
+    there is no opening: a GLB without Shells keeps them all."""
+    inside = {f"{s} {p}:1" for s in "LR" for p in ("upper lid", "lower lid", "eye liner")}
+    assert build.unlined("mech-back") == inside
+    for bare in ("mech-back-bare", "mech-back-mechanical", "stage1", "stage2"):
+        assert build.unlined(bare) == set(), bare
+
+
+def test_each_part_inside_an_eye_opening_carries_no_lines_in_its_node(glb):
+    doc, g = glb
+    assert {n["name"] for n in g["nodes"] if n.get("extras", {}).get("unlined")} == build.unlined(doc)
 
 
 @pytest.mark.model

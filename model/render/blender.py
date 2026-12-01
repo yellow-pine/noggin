@@ -15,9 +15,11 @@ import bpy
 from mathutils import Matrix, Vector
 
 BLACK_LIFT = "#424245"  # black as a charcoal: its toon steps, highlight and INK lines read on both themes (#898)
-LINE_PX, TOON, SHADOW, HIGHLIGHT = 2.5, 0.55, 0.72, 0.35  # Cansin's pick (#47 style B); the web viewer's lines
+TOON, SHADOW, HIGHLIGHT = 0.55, 0.72, 0.35  # Cansin's pick (#47 style B)
 INK = "#5F5F5F"  # the pictures' lines: one grey that reads on the light and the dark theme (Cansin's pick, #489)
-ART_PX = 1.25  # the pictures' Line Art lines: 2.5 and 1.75 px read too bold (Cansin, #276)
+# the lines' width, the pictures' Line Art's and the web viewer's: 2.5 and 1.75 px read too bold (Cansin, #276); the
+# viewer's 2.5 stacked into a dark ring round each eye (#1148)
+ART_PX = 1.25
 SHADOW_AT, HIGHLIGHT_AT = 0.7, 0.8  # where the toon ramps step, on the diffuse and glossy light
 CREASE = 60  # degrees between face normals that draw a crease line
 SAMPLES = 1  # Eevee's per frame: 64, 16 and 4 took CI's software GL minutes (#226, #276, #470)
