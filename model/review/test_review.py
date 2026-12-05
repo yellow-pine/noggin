@@ -68,7 +68,7 @@ def test_the_review_wears_mortys_skin_whatever_the_documents_wear():
     document has every Shell cut from the Sculpt beside what the document has, and its Skin layer is those Shells and
     the eyeball caps, the eye whites, with their pupils (#1149)."""
     worn = review.worn()
-    assert len(SHELLS) == 8 and set(worn.parts) == set(STAGE.parts) | set(SHELLS)
+    assert len(SHELLS) == 9 and set(worn.parts) == set(STAGE.parts) | set(SHELLS)
     assert {n for n, p in worn.parts.items() if review.layer(p.file) == "Skin"} == {*SHELLS, *CAPS, *PUPILS}
     region = review.regions()
     head = ("hair crown", "hair back", "face", "L brow", "R brow", "chin")
@@ -93,6 +93,7 @@ def test_each_shell_moves_with_what_carries_its_motion_region_and_the_shirt_with
             for shell, carrier in (
                 *((n, "gimbal frame") for n in ("hair crown", "hair back", "face", "L brow", "R brow")),
                 ("chin", "jaw"),
+                ("mouth", "jaw"),  # glued in the chin (#1148)
             ):
                 np.testing.assert_allclose(
                     moved(mats, f"morty {shell}:1"), moved(mats, f"{carrier}:1"), atol=1e-9, err_msg=f"{shell} {horn}"
@@ -358,7 +359,7 @@ def test_each_layer_has_its_regions_at_its_alpha_and_helpers_are_hidden(blend):
 
 
 def test_the_skin_layer_is_mortys_shells_and_the_caps_in_the_skins_colours_each_with_what_carries_it(blend):
-    """#850: the eight Shells cut from the Sculpt and the eyeball caps with their pupils (#1149), seen when the file
+    """#850: the eight Shells cut from the Sculpt, his mouth in the chin (#1148), and the eyeball caps with their pupils (#1149), seen when the file
     opens, each in its Colour group's filament (the Default Skin palette: the brows in the hair's) at the Skin's alpha;
     through the loop the hair, the face, the brows and the chin stay on what carries them and the shirt never moves."""
     layer = blend["skin_layer"]

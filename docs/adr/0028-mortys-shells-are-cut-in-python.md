@@ -4,6 +4,8 @@
 > same day (spec #893, "Decided by Cansin (2026-11-27, second grilling round…)"), and made the brows dark after
 > looking at the review file (#850): four Shells became six. On 2026-11-28 he picked the hair in two pieces and the
 > brows laid on the face (spec #893, fourth round): seven. Builds on ADR 0027.
+> Amended 2026-11-30 (#1148, Cansin's picks on #893's seventeenth round): his mouth is cut beside them, one piece in
+> the hair's filament glued in the chin, inside the Skin and never on its outside (the last bullet).
 
 ADR 0027 makes Morty's Sculpt his Skin. This is how the Shells are cut from it (`model/morty/shells.py`) and which
 Shells there are.
@@ -64,6 +66,15 @@ Shells there are.
 - **The collar is the head's lower seam** (confirmed by Cansin). On this Sculpt the head meets the shirt at the
   collar's crease, with no neck showing between. So everything above the collar turns with the head, the neck's skin
   too, sliding round the neck's bones, which never move; and the shirt is the whole fixed body.
+- **His mouth is a dark piece glued in the chin** (#1148, `mouth()`). It is no wall of the Sculpt's: it lies behind
+  the chin's seam and inside the head, at least 2.1 mm under his surface, and rides the jaw. Its flange backs the
+  seam's gap along the mouth line and down the mouth's corners, so at rest the seam reads as his drawn mouth line:
+  in the chin it lies on the chin's inside, the glue's 0.5 mm off it, and past the chin's edge under the face 2.9 mm
+  under his surface, where the face keeps its whole wall as the jaw opens. Its lining runs on from it behind the
+  upper lip and over the mandible's inner arch, so the open mouth shows it, not bone. It gives way to whatever the
+  jaw's range brings near it (the gimbal frame's beam, the mouth servo, the jaw's carrier, the chin's boss), and the
+  worn mandible is carved round it as round every Shell. The side seams below the corners and the seam under the
+  chin stay plain 0.8 mm lines: a flange there crosses his outside as the jaw opens (#1148's D findings).
 - **No floor.** The shirt ends open on the base plane, the documents' z 0. The Torso's floor carries the Mech.
 
 ## Considered Options

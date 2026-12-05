@@ -61,7 +61,8 @@ One printed piece of a Skin, in PLA, held on the Skeleton by magnets: a piece of
 Skin's seams and Motion regions, its wall grown inward from the Sculpt's surface (docs/adr/0027). None is drawn by
 hand: the eyeball caps are the mechanism's own, and the eye whites; Morty's are his hair (in two pieces, its crown and
 its back), his face, each brow (its
-ridge, in the hair's filament, laid on the face and glued there), his chin (under the mouth line, on the jaw) and his shirt (under
+ridge, in the hair's filament, laid on the face and glued there), his chin (under the mouth line, on the jaw), his mouth (in the hair's filament, glued in the chin: the flange behind
+the chin's seam along the mouth line and its lining over the jaw, which the open mouth shows) and his shirt (under
 the collar, the whole fixed body, in a front and a back half). Each has its Seats.
 _Avoid_: cover, cosmetic
 
