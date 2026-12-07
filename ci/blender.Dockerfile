@@ -9,8 +9,8 @@ FROM $BASE
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgl1-mesa-dri \
  && rm -rf /var/lib/apt/lists/*
-ARG BLENDER=5.2.3
-ARG BLENDER_SHA256=78486c018b4443efe5e75ab54c290ed8c15abafd249b862c2c9ce2530a918eec
+ARG BLENDER=5.3.0
+ARG BLENDER_SHA256=dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05
 RUN for mirror in download.blender.org mirror.clarkson.edu/blender mirrors.ocf.berkeley.edu/blender plug-mirror.rcac.purdue.edu/blender; do \
       curl -fsSL --retry 2 -o /tmp/blender.tar.xz https://$mirror/release/Blender${BLENDER%.*}/blender-$BLENDER-linux-x64.tar.xz \
       && echo "$BLENDER_SHA256  /tmp/blender.tar.xz" | sha256sum -c && break; \
