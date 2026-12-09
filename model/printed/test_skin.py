@@ -1,8 +1,10 @@
 """Seam: the eyeball caps (model/printed/skin.py) and the Seats cut into what carries them, as model/stages.py places
-them: each a valid solid, each Seat flush in its carrier, and each cap clear of every part but what carries it, at rest
-and with each servo at either end."""
+them: each a valid solid, each Seat flush in its carrier, and each cap clear of every part but what carries it, at rest,
+with each servo at either end, and with the head's tilt, pan and jaw at their ends together, the jaw as open as
+the nod lets it."""
 
 import functools
+import itertools
 import math
 
 import cadquery as cq
@@ -13,6 +15,7 @@ from scipy.spatial import cKDTree
 
 from model import geometry as g
 from model import gimbal as gm
+from model import neck as nk
 from model import skin as sk
 from model import stages
 from model.printed import PARTS, gimbal, skin, styled
@@ -154,12 +157,28 @@ def _tree(stem):
     return cKDTree(_cloud(stem))
 
 
+# the head's drives, outermost first: the pan rides the tilt, the jaw the pan
+HEAD = {"tilt": "tilt horn", "pan": "pan horn", "jaw": "jaw horn"}
+
+
 @functools.cache
 def _poses(doc=DOC):
     stage = stages.WEIGHED[doc]  # the mechanical Mech with the Skin its realistic document wears (#850)
-    out = {"rest": {n: p.matrix for n, p in stage.parts.items()}}
+    rest = {n: p.matrix for n, p in stage.parts.items()}
+    out = {"rest": rest}
     for horn, h in stage.horns.items():
         out |= {f"{horn} {deg:.0f}": stages.pose(stage, horn, deg).parts for deg in h.limits}
+    # #1154: the head's drives together, each at rest or an end, the jaw open as far as the nod lets it
+    # (nk.jaw_open, its knee too), each drive's move carried by the drives outside it
+    for tilt, pan in itertools.product((0.0, *nk.RANGES["tilt"], nk.NOD_JAW[0][0]), (0.0, *nk.RANGES["pan"])):
+        for jaw in dict.fromkeys((0.0, nk.jaw_open(tilt))):
+            head = {d: a for d, a in zip(HEAD, (tilt, pan, jaw)) if a}
+            if len(head) > 1:
+                moves = [stages.pose(stage, HEAD[d], nk.servo_for(d, a)).parts for d, a in head.items()]
+                out[" ".join(f"{d} {a:g}" for d, a in head.items())] = {
+                    n: functools.reduce(np.matmul, [m[n] @ np.linalg.inv(r) for m in moves]) @ r
+                    for n, r in rest.items()
+                }
     return out
 
 
@@ -180,8 +199,9 @@ def _carriers():
 @pytest.mark.model
 @pytest.mark.parametrize("pose", list(_poses()))
 def test_every_shell_clears_every_part_but_what_carries_it(pose):
-    """At rest and at each servo's ends, each Shell keeps CLEAR_MM from each part it does not sit on, printed or
-    hardware (#51 shell containment): Morty's on the mechanical Mech, as physics weighs them (#850)."""
+    """At rest, at each servo's ends and with the head's tilt, pan and jaw each at rest or an end together (#1154),
+    each Shell keeps CLEAR_MM from each part it does not sit on, printed or hardware (#51 shell containment): Morty's
+    on the mechanical Mech, as physics weighs them (#850)."""
     assert _near(DOC, pose) == []
 
 

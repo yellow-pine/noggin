@@ -134,6 +134,10 @@ FRAME_OPEN_R = 7.8  # 12.4 mm hollow neck tube plus 1.6 mm radial clearance, bel
 CRANK = g.HORN_STEP["pin"]  # every horn's pin from its hub
 SERVO_DEG, TRANSMISSION_DEG = 90.0, 40.0  # a servo's travel either side of its centre; the bars' floor (#641)
 RANGES = {"pan": (-45.0, 45.0), "tilt": (-20.0, 20.0), "jaw": (0.0, 25.0)}  # the eyes take +-25 more (#51)
+# #1154: nodded down past the knee's tilt, the jaw opens less, down to the second jaw at the nod's end (jaw_open()).
+# Wider, the chin Shell runs into C7: 92 mm3 at tilt 20 and jaw 25; on this line 0.7 mm at least (tilt 20, pan 0),
+# 1.26 at the knee (pan 45), measured on the finished bones, 2026-12-08
+NOD_JAW = ((16.0, RANGES["tilt"][1]), (RANGES["jaw"][1], 20.0))  # (tilts), (the jaw's open ends), deg
 AXIS = (61.0, -42.0)  # legacy base/Skin layout datum; actual physical joint axes are HEAD_AXES
 FLANGE_Z = (-41.0, -38.0)  # the head mount's flange, under the gimbal frame's plate's back (model/gimbal.py PLATE_Z)
 HEAD_SCREWS = PAN_STUDY_SCREWS
@@ -287,6 +291,12 @@ def servo_for(drive, out):
         s += step
         assert abs(s) < 180, f"{drive} never reaches {out} deg"
     return brentq(lambda a: solve(a)[0] - out, *sorted((s, s + step)))
+
+
+def jaw_open(tilt):
+    """The jaw's open end (deg) with the head at `tilt` deg (+ down): its RANGES' own, less as the nod passes the knee
+    (NOD_JAW)."""
+    return float(np.interp(tilt, *NOD_JAW))
 
 
 def transmission(drive, servo_deg):
