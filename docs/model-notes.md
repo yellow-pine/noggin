@@ -8,8 +8,8 @@ Decisions that are not in the code. Vocabulary: GLOSSARY.md (Model section); str
   document), when what they are made from changed; the site shows them on [Pictures](pictures.md) and at /viewer/,
   from main. No PR preview (#673).
 - Stills alone (Cansin, 2026-11-03, #839): Blender renders no motion, no animated WebP or GIF (the eye gimbal's
-  motions of #656 and #663 are gone). The Mech moves in the web viewer alone, which Pictures embeds once per
-  motion (macros.py motions) and the front doors' stills link to, deep-linked to their Stage, Explode level and
+  motions of #656 and #663 are gone). The Mech moves in the web viewer alone, which Pictures links once per
+  motion (macros.py motions, #1163) and the front doors' stills link to, deep-linked to their Stage, Explode level and
   Preset.
 - No screenshots, reference-photo canvases or overlay views: every picture is rendered in Blender (headless, Eevee)
   posed from MuJoCo's baked trajectories (model/trajectories.py `poses`, `just trajectories`; #150): `just render` for

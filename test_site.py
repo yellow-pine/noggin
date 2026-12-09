@@ -372,14 +372,21 @@ def test_render_makes_six_stills_the_readmes_three_and_a_poster_per_stage():
 
 
 def embeds(html):
-    """(data-stage, data-link, caption) of each viewer embed in a grid of macros.py viewers."""
-    pattern = r'<figure[^>]*><div class="noggin-viewer" data-stage="([^"]+)" data-link="([^"]*)">.*?<figcaption>([^<]+)'
-    return re.findall(pattern, html)
+    """(Stage document, link, caption) of each cell in a grid of macros.py viewers: a link to the viewer page (no
+    viewer in it, #1163), over its Stage's poster."""
+    assert "noggin-viewer" not in html
+    pattern = (
+        r'<figure[^>]*><a href="https://yellowpine\.com/noggin/viewer/\?stage=(\d)&amp;([^"]*)">'
+        r'<img src="[^"]*/([\w-]+)-isometric\.webp".*?<figcaption>([^<]+)'
+    )
+    cells = [(int(n), link.replace("&amp;", "&"), poster, c) for n, link, poster, c in re.findall(pattern, html)]
+    assert all(STAGE_DOCS[n - 1] == poster for n, _, poster, _ in cells)  # its Stage's poster
+    return [(poster, link, c) for _, link, poster, c in cells]
 
 
 def test_pictures_shows_each_stage_from_the_side_isometric_and_apart_in_the_viewer():
-    """#898: the panels and Explode's Parts level (#811) are viewer embeds: each Stage from the side, isometric and
-    with every part apart, in the Preset the header's bar picks (the viewer follows it, #819)."""
+    """#898: the panels and Explode's Parts level (#811) are links to the viewer page (#1163): each Stage from the
+    side, isometric and with every part apart, in the Preset the header's bar picks (the viewer follows it, #819)."""
     import macros
 
     how = (("view=side", ", from the side"), ("view=isometric", ""), ("explode=2", ", its parts apart"))
@@ -389,8 +396,9 @@ def test_pictures_shows_each_stage_from_the_side_isometric_and_apart_in_the_view
 
 
 def test_pictures_shows_each_part_alone_in_the_viewer():
-    """#898: each part's picture is a viewer embed of the first Stage it is in, that part at full look and the rest
-    ghosted (part=), under its name; a part of one Skeleton shape alone (the skull's bones) shown for its Presets."""
+    """#898: each part's picture is a link to the viewer page (#1163) of the first Stage it is in, that part at full
+    look and the rest ghosted (part=), under its name; a part of one Skeleton shape alone (the skull's bones) shown
+    for its Presets."""
     import macros
 
     grid = macros.part_pictures()
@@ -399,7 +407,7 @@ def test_pictures_shows_each_part_alone_in_the_viewer():
     assert cells["jaw"] == ("mech-back", "part=jaw&view=isometric")
     assert cells["Core"] == ("stage1", "part=Core+1&view=isometric")
     assert len(cells) == len(re.findall("<figure", grid)) > 40
-    figures = re.findall(r'<figure(?: data-presets="([\w -]+)")?><div[^>]+part=([^&"]+)', grid)
+    figures = re.findall(r'<figure(?: data-presets="([\w -]+)")?><a[^>]+part=([^&"]+)', grid)
     marks = {part: mark for mark, part in figures}
     assert marks["atlas"] == "morty" and marks["jaw"] == marks["Core+1"] == ""
 
