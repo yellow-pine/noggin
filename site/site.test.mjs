@@ -285,21 +285,30 @@ test("every picture and GLB the site ships, links or draws is one of the Mech's 
   }
 });
 
-test("Pictures shows the front doors' stills at full size and every other picture in the viewer (#898)", () => {
-  const pictures = page(route('docs/pictures.md'));
-  const stills = pictures.querySelectorAll('.noggin-views figure > a');
-  expect(stills.map((a) => a.getAttribute('href').split('/').at(-1))).toEqual(numbers.published.images.slice(0, 3));
+// a Pictures grid's links to the viewer page (#1163): each one's query, its Stage's poster's file
+const VIEWER = 'https://yellowpine.com/noggin/viewer/?stage=';
+const opens = (grid) =>
+  page(route('docs/pictures.md')).querySelectorAll(`${grid} figure > a`).map((a) => a.getAttribute('href'))
+    .filter((href) => href.startsWith(VIEWER)).map((href) => href.slice(VIEWER.length));
+
+test("Pictures shows the front doors' stills at full size and every other picture as a link to the viewer (#898, #1163)", () => {
+  const cells = page(route('docs/pictures.md')).querySelectorAll('.noggin-views figure > a');
+  const file = (url) => url.split('/').at(-1), opener = (a) => a.getAttribute('href').startsWith(VIEWER);
+  const stills = cells.filter((a) => !opener(a)), posters = numbers.published.images.slice(3); // a poster per Stage
+  expect(stills.map((a) => file(a.getAttribute('href')))).toEqual(numbers.published.images.slice(0, 3));
   for (const a of stills) expect(a.querySelector('img').getAttribute('src')).toBe(a.getAttribute('href'));
-  const links = pictures.querySelectorAll('.noggin-views .noggin-viewer').map((v) => v.getAttribute('data-link'));
+  for (const a of cells.filter(opener)) // its Stage's poster
+    expect(file(a.querySelector('img').getAttribute('src'))).toBe(posters[a.getAttribute('href')[VIEWER.length] - 1]);
+  const links = opens('.noggin-views').map((q) => q.replace(/^\d&/, ''));
   for (const each of ['view=side', 'view=isometric', 'explode=2']) expect(links.filter((l) => l === each)).toHaveLength(3);
   expect(links.filter((l) => l.startsWith('part=')).length).toBeGreaterThan(40); // each part alone, the rest ghosted
 });
 
-test("Pictures plays each motion of Stage 1 in a viewer of its own, the Stage's poster its still until then (#839)", () => {
-  const viewers = page(route('docs/pictures.md')).querySelectorAll('.noggin-motions .noggin-viewer');
-  const links = viewers.map((v) => v.getAttribute('data-link')).sort();
-  expect(links).toEqual([...Object.keys(numbers.moments), 'rest'].map((g) => `gesture=${g}`).sort()); // its gestures and Rest
-  for (const v of viewers) expect(v.querySelector('figure img').getAttribute('src')).toMatch(/\/stage1-isometric\.webp$/);
+test("Pictures links each motion of Stage 1 to the viewer playing it, under its name (#839, #1163)", () => {
+  const motions = [...Object.keys(numbers.moments), 'rest'];
+  expect(opens('.noggin-motions').sort()).toEqual(motions.map((g) => `1&gesture=${g}`).sort()); // its gestures and Rest
+  const captions = page(route('docs/pictures.md')).querySelectorAll('.noggin-motions figcaption').map((c) => c.text.toLowerCase());
+  expect(captions.sort()).toEqual(motions.sort());
 });
 
 test("every viewer in a page holds a plain link to what it plays in the viewer page, which GitHub shows (#889)", () => {
@@ -312,6 +321,13 @@ test("every viewer in a page holds a plain link to what it plays in the viewer p
       expect(link.text, f).toBe(`Open Stage ${stage} in the viewer`);
     }
   }
+});
+
+// #1163: 84 viewers on Pictures ran the browser out of WebGL contexts and memory; each other use is a link to the
+// viewer page, whose address carries what it shows
+test('no page mounts more than one viewer (#1163)', () => {
+  const many = html.filter((f) => parse(readFileSync(path.join(DIST, f), 'utf8')).querySelectorAll('.noggin-viewer').length > 1);
+  expect(many).toEqual([]);
 });
 
 test("the home opens on a large Stage 3 viewer on its hero loop, from the view of its poster, the Stage 3 still", () => {
@@ -332,10 +348,16 @@ const embedsOf = (doc) =>
     v.getAttribute('data-link'),
   ]);
 
-test("each Stage's guide opens on its Stage's viewer, a view or a part of it in its steps (#914, #900)", () => {
-  expect(embedsOf('docs/build/stage-1.md')).toEqual([[1, ''], [1, 'part=L+upper+lid'], [1, 'view=front']]);
-  expect(embedsOf('docs/build/stage-2.md')).toEqual([[2, ''], [2, 'view=side']]);
-  expect(embedsOf('docs/build/stage-3.md')).toEqual([[3, ''], [3, 'part=jaw'], [3, 'explode=1']]);
+test("each Stage's guide opens on its Stage's viewer, a view or a part of it in its steps a link to the viewer (#914, #900, #1163)", () => {
+  expect(embedsOf('docs/build/stage-1.md')).toEqual([[1, '']]);
+  expect(embedsOf('docs/build/stage-2.md')).toEqual([[2, '']]);
+  expect(embedsOf('docs/build/stage-3.md')).toEqual([[3, '']]);
+  const links = (doc) =>
+    page(route(doc)).querySelectorAll('.sl-markdown-content p:not(.noggin-open) > a').map((a) => a.getAttribute('href'))
+      .filter((href) => href.startsWith(VIEWER)).map((href) => href.slice(VIEWER.length));
+  expect(links('docs/build/stage-1.md')).toEqual(['1&part=L+upper+lid', '1&view=front']);
+  expect(links('docs/build/stage-2.md')).toEqual(['2&view=side']);
+  expect(links('docs/build/stage-3.md')).toEqual(['3&part=jaw', '3&explode=1']);
   for (const doc of ['docs/build/stage-1.md', 'docs/build/stage-2.md', 'docs/build/stage-3.md']) {
     const [, first] = page(route(doc)).querySelector('.sl-markdown-content').children; // under the warning, before a word
     expect(first.getAttribute('class'), doc).toBe('noggin-viewer');

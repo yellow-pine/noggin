@@ -214,11 +214,11 @@ html[data-theme] pre.mermaid[data-processed] { background: #fcfcfc; border: 2px 
 figure:has(img) { text-align: center; }
 figure img { margin-inline: auto; }
 
-/* Pictures' grids: its viewers (macros.py viewers, #898) and motions (#839) each over its caption, the front doors'
-   stills (macros.py figures), the home's three (macros.py front, #739) in three columns */
-.noggin-motions, .noggin-views, .noggin-row, .noggin-front { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 1rem; margin-block: 1.5rem; }
+/* Pictures' grids, small pictures each over its caption: its links to the viewer page (macros.py viewers, #898, #1163)
+   and motions (#839), the front doors' stills (macros.py figures); the home's three (macros.py front, #739) in three
+   columns */
+.noggin-motions, .noggin-views, .noggin-front { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 1rem; margin-block: 1.5rem; }
 :is(.noggin-motions, .noggin-views, .noggin-front) figure { margin: 0; text-align: center; }
 :is(.noggin-motions, .noggin-views, .noggin-front) img { display: block; width: 100%; height: auto; }
-.noggin-motions, .noggin-views, .noggin-row { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 .noggin-front { grid-template-columns: repeat(3, 1fr); }
 

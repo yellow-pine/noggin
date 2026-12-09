@@ -53,24 +53,24 @@ const macros = {
   },
 };
 
-/** A paragraph of nothing but "Open Stage N in the viewer" links (the viewer page's deep links, as GitHub shows them)
- * becomes their viewers (src/viewer/viewer.mjs, ADR 0008), each holding its link as macros.py embed does; several
- * stand in a row. */
+/** The page's first paragraph of nothing but an "Open Stage N in the viewer" link (the viewer page's deep link, as
+ * GitHub shows it) becomes its viewer (src/viewer/viewer.mjs, ADR 0008), holding its link as macros.py embed does; a
+ * later one stays a link, so no page load mounts more than one viewer (#1163). */
 const VIEWER = /^https:\/\/yellowpine\.com\/noggin\/viewer\/\?stage=(\d+)(?:&(.*))?$/;
 const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const embeds = {
   name: 'viewer-embeds',
   paragraph(node, ctx) {
-    const kids = node.children.filter((n) => !(n.type === 'text' && /^[\s·]*$/.test(n.value)));
-    if (!kids.length || !kids.every((n) => n.type === 'link' && VIEWER.test(n.url))) return;
+    const [n, ...more] = node.children.filter((k) => !(k.type === 'text' && /^\s*$/.test(k.value)));
+    if (ctx.data.viewer || more.length || n?.type !== 'link' || !VIEWER.test(n.url)) return;
+    ctx.data.viewer = true;
     numbers ??= JSON.parse(readFileSync(path.join(ROOT, 'site/src/macros.json'), 'utf8'));
-    const views = kids.map((n) => {
-      const [, stage, link = ''] = n.url.match(VIEWER), glb = numbers.published.stages.buttons[stage - 1]?.glb;
-      if (!glb) throw new Error(`${ctx.fileURL}: no Stage ${stage} for ${n.url}`);
-      return `<div class="noggin-viewer" data-stage="${glb}" data-link="${attr(link)}"><p class="noggin-open">` +
-        `<a href="${attr(n.url)}">${attr(ctx.textContent(n))}</a></p></div>`;
+    const [, stage, link = ''] = n.url.match(VIEWER), glb = numbers.published.stages.buttons[stage - 1]?.glb;
+    if (!glb) throw new Error(`${ctx.fileURL}: no Stage ${stage} for ${n.url}`);
+    ctx.replaceNode(node, {
+      raw: `<div class="noggin-viewer" data-stage="${glb}" data-link="${attr(link)}"><p class="noggin-open">` +
+        `<a href="${attr(n.url)}">${attr(ctx.textContent(n))}</a></p></div>`,
     });
-    ctx.replaceNode(node, { raw: views.length > 1 ? `<div class="noggin-row not-content">${views.join('')}</div>` : views[0] });
   },
 };
 

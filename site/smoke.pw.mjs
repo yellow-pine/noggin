@@ -89,29 +89,27 @@ test("the Theme bar shows the page in the Preset picked, by keyboard too, kept i
 });
 
 test('a viewer in a page shows its Mech and its motion, with no control (#883)', async ({ page }) => {
-  // Pictures' stills are the live site's: a blank PNG each, and no request of ours
-  const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
-  await page.route('https://yellowpine.com/**', (r) => r.fulfill({ contentType: 'image/png', body: Buffer.from(PNG, 'base64') }));
-  await page.goto('docs/pictures/');
-  const viewers = page.locator('.noggin-motions .noggin-viewer'); // one per motion of Stage 1 (#839)
-  await viewers.first().scrollIntoViewIfNeeded(); // the viewer's module loads once one is in view (Footer.astro)
-  await expect(viewers.first().locator('.noggin-caption')).toBeAttached(); // mounted
-  await expect(viewers.locator('select, nav, .noggin-open')).toHaveCount(0); // its fallback link replaced
-  await expect(viewers.locator('button:not([hidden])')).toHaveCount(0); // its reset waits for a turn
-  requests = requests.filter((u) => !u.startsWith('https://yellowpine.com/'));
+  await page.goto('docs/build/stage-1/');
+  const viewer = page.locator('.noggin-viewer'); // one a page (#1163), its Stage's at the guide's top
+  await viewer.scrollIntoViewIfNeeded(); // the viewer's module loads once it is in view (Footer.astro)
+  await expect(viewer.locator('.noggin-caption')).toBeAttached(); // mounted
+  await expect(viewer.locator('select, nav, .noggin-open')).toHaveCount(0); // its fallback link replaced
+  await expect(viewer.locator('button:not([hidden])')).toHaveCount(0); // its reset waits for a turn
 });
 
-test("Stage 1's and Stage 3's guides load each of their viewers, a part= one finding its part (#914)", async ({ page }) => {
+test("Stage 1's and Stage 3's guides load their viewer, and a part= link's viewer page finds its part (#914, #1163)", async ({ page }) => {
   test.skip(!existsSync(new URL('dist/viewer/stage1.glb', import.meta.url)) && !process.env.CI, 'no GLB: just web');
-  test.slow(); // up to two GLB loads a page in CI's software GL
+  test.slow(); // four GLB loads in CI's software GL
   for (const guide of ['docs/build/stage-1/', 'docs/build/stage-3/']) {
     await page.goto(guide);
-    for (const v of await page.locator('.noggin-viewer').all()) {
-      await v.scrollIntoViewIfNeeded(); // each loads once in view (Footer.astro)
-      await expect(v).toHaveAttribute('aria-busy', 'false', { timeout: 45_000 });
-    }
-    // a part= one names its part, which is in its GLB: none would log an error (viewer.mjs stylise)
-    await expect(page.locator('.noggin-viewer[data-link^="part="] canvas')).toHaveAttribute('aria-label', /alone/);
+    const viewer = page.locator('.noggin-viewer');
+    await viewer.scrollIntoViewIfNeeded(); // it loads once in view (Footer.astro)
+    await expect(viewer).toHaveAttribute('aria-busy', 'false', { timeout: 45_000 });
+  }
+  // the guides' part= links each name a part, which is in its GLB: none would log an error (viewer.mjs stylise)
+  for (const link of ['stage=1&part=L+upper+lid', 'stage=3&part=jaw']) {
+    await page.goto(`viewer/?${link}`);
+    await expect(page.locator('.noggin-viewer canvas')).toHaveAttribute('aria-label', /alone/, { timeout: 45_000 });
   }
 });
 

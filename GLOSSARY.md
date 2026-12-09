@@ -269,8 +269,8 @@ _Avoid_: part, module, phase, top assembly
 **Web viewer**:
 The page that shows a document of the Mech in 3D from Blender's glTF, turned by the reader (and zoomed on its own
 page, docs/adr/0008): the Mech Stage by Stage, playing the Hero (Rest where there is none) or a gesture, whole or
-exploded. The Mech's one motion: pictures are stills. A page may embed it several times, each opening on its own
-Stage, gesture, Explode level, view, part and Preset.
+exploded. The Mech's one motion: pictures are stills. A page embeds it at most once (#1163) and links the /viewer
+page for every other use, each opening on its own Stage, gesture, Explode level, view, part and Preset.
 _Avoid_: twin viewer, web app, demo
 
 **Site**:

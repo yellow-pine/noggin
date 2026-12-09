@@ -6,8 +6,8 @@ landing page and docs/use/gestures.md.
 pictures: docs/model-notes.md's picture sizes and colours (model/render/pictures.py and blender.py, geometry.py,
 mjcf.py). themes: docs/face-design.md's Palettes, each Colour group's filament (geometry.py THEMES, #805, #819).
 stage_views: each of the Mech's Stages in the viewer, from the side, isometric and apart (#898), motions: it
-in motion, a viewer per motion (#839), and part_pictures: each of its parts alone in the viewer, on docs/pictures.md
-(#649, #898), front_views: the front doors' three there.
+in motion, one per motion (#839), and part_pictures: each of its parts alone in the viewer, on docs/pictures.md
+(#649, #898), each a link to the viewer page (#1163), front_views: the front doors' three there.
 front: the front doors' three on the landing page (model/render/pictures.py FRONT, #739); hero: its large Stage 3
 viewer on the hero loop (#889).
 published: the pictures and the GLBs the site serves, the Mech's alone (site/site.test.mjs,
@@ -203,14 +203,19 @@ def stage(doc):
     return f"Stage {BONY.index(doc.removesuffix(g.SKELETON_SUFFIX[g.shape(doc)])) + 1}"
 
 
-def viewers(cells):
-    """[(doc, link, caption, presets)] as a grid of viewer embeds (embed), each over its caption, one for some Presets
-    (presets) shown for them alone; in the Preset the header's bar picks, as every viewer (#819)."""
+def viewers(cells, kind="views"):
+    """[(doc, link, caption, presets)] as a grid of links to the viewer page showing each (opens), one viewer a page
+    load (#1163: 84 in one page ran the browser out of memory), each its Stage's poster (model/render/pictures.py
+    POSTERS) over its caption, one for some Presets (presets) shown for them alone; the viewer page draws it in the
+    Preset the header's bar picks (#819)."""
+    site = "https://yellowpine.com/noggin/images/"
     figs = "".join(
-        f"<figure{themed(ps) if ps else ''}>{embed(d, link)}<figcaption>{c}</figcaption></figure>"
+        f'<figure{themed(ps) if ps else ""}><a href="{opens(d, link)}">'
+        f'<img src="{site}{pictures.picture(d, "isometric")}" alt="{c}" loading="lazy"></a>'
+        f"<figcaption>{c}</figcaption></figure>"
         for d, link, c, ps in cells
     )
-    return f'<div class="noggin-views not-content">{figs}</div>'
+    return f'<div class="noggin-{kind} not-content">{figs}</div>'
 
 
 def stage_views():
@@ -252,26 +257,28 @@ def front_views():
 
 
 def motions():
-    """The Mech in motion (#839): a web viewer of Stage 1, the eye block, per motion it plays
-    (model/trajectories.py motions: its gestures and Rest), each repeating it (its data-link,
-    site/src/viewer/viewer.mjs), with no control (#883), in the Preset the header's bar picks; its still until it is
-    scrolled into view, the Stage's poster (model/render/pictures.py POSTERS)."""
-    doc, site = pictures.STAGE1, "https://yellowpine.com/noggin/images/"
-    still = f'<img src="{site}{pictures.picture(doc, "isometric")}" alt="{stage(doc)}" loading="lazy">'
-    cells = [embed(doc, f"gesture={m}", still) for m in trajectories.motions(doc)]
-    return f'<div class="noggin-motions not-content">{"".join(cells)}</div>'
+    """The Mech in motion (#839): Stage 1, the eye block, per motion it plays (model/trajectories.py motions: its
+    gestures and Rest), each a link to the viewer page repeating it (viewers, #1163), under its name."""
+    doc = pictures.STAGE1
+    return viewers([(doc, f"gesture={m}", m.capitalize(), None) for m in trajectories.motions(doc)], "motions")
+
+
+def opens(doc, link=""):
+    """The viewer page's address (site/src/pages/viewer.astro) showing the Stage document doc (as Bones) with its link
+    (gesture=, explode=, view=, part=), escaped for HTML."""
+    href = f"https://yellowpine.com/noggin/viewer/?stage={BONY.index(doc) + 1}"
+    return href + (f"&amp;{link.replace('&', '&amp;')}" if link else "")
 
 
 def embed(doc, link="", still="", kind=""):
-    """A web viewer of the Stage document doc (as Bones) in a page (site/src/viewer/viewer.mjs, ADR 0008): its link
-    (gesture=, explode=, view=, part=), its still until it loads, and a plain link to it in the viewer page, which
-    GitHub shows and the viewer replaces."""
-    glb, n = viewer.PUBLIC[doc].removesuffix(".glb"), BONY.index(doc) + 1
-    href = f"https://yellowpine.com/noggin/viewer/?stage={n}" + (f"&amp;{link.replace('&', '&amp;')}" if link else "")
+    """A web viewer of the Stage document doc (as Bones) in a page (site/src/viewer/viewer.mjs, ADR 0008), at most
+    one a page (#1163): its link (gesture=, explode=, view=, part=), its still until it loads, and a plain link to it
+    in the viewer page, which GitHub shows and the viewer replaces."""
+    glb = viewer.PUBLIC[doc].removesuffix(".glb")
     poster = f"<figure>{still}</figure>" if still else ""
     return (
         f'<div class="noggin-viewer{f" {kind}" if kind else ""}" data-stage="{glb}" data-link="{link}">{poster}'
-        f'<p class="noggin-open"><a href="{href}">Open {stage(doc)} in the viewer</a></p></div>'
+        f'<p class="noggin-open"><a href="{opens(doc, link)}">Open {stage(doc)} in the viewer</a></p></div>'
     )
 
 
