@@ -7,7 +7,8 @@ pictures: docs/model-notes.md's picture sizes and colours (model/render/pictures
 mjcf.py). themes: docs/face-design.md's Palettes, each Colour group's filament (geometry.py THEMES, #805, #819).
 stage_views: each of the Mech's Stages in the viewer, from the side, isometric and apart (#898), motions: it
 in motion, one per motion (#839), and part_pictures: each of its parts alone in the viewer, on docs/pictures.md
-(#649, #898), each a link to the viewer page (#1163), front_views: the front doors' three there.
+(#649, #898), each a link to the viewer page (#1163) over Blender's still of it (#1165), front_views: the front
+doors' three there.
 front: the front doors' three on the landing page (model/render/pictures.py FRONT, #739); hero: its large Stage 3
 viewer on the hero loop (#889).
 published: the pictures and the GLBs the site serves, the Mech's alone (site/site.test.mjs,
@@ -32,7 +33,7 @@ from collections import Counter
 from pathlib import Path
 
 from model import geometry as g
-from model import mjcf, stages, trajectories
+from model import mjcf, stages
 from model.printed import coupon as clearance
 from model.render import pictures, scene
 from noggin.core import VERSION
@@ -122,7 +123,8 @@ def picture_numbers():
         [
             "| Pictures | Rendered | Served |",
             "|---|---|---|",
-            f"| the front doors and the posters | {p.PANEL_WIDTH} wide, as tall as the tallest | WebP |",
+            f"| the front doors | {p.FRONT_SIZE[0]} x {p.FRONT_SIZE[1]} | WebP |",
+            f"| a cell of Pictures' grids, in each Preset | {p.CELL_PX} x {p.CELL_PX} | WebP |",
             "",
             "| Palette | Colour group | Filament | Colour | Drawn by Blender | `just view` |",
             "|---|---|---|---|---|---|",
@@ -205,24 +207,25 @@ def stage(doc):
 
 def viewers(cells, kind="views"):
     """[(doc, link, caption, presets)] as a grid of links to the viewer page showing each (opens), one viewer a page
-    load (#1163: 84 in one page ran the browser out of memory), each its Stage's poster (model/render/pictures.py
-    POSTERS) over its caption, one for some Presets (presets) shown for them alone; the viewer page draws it in the
-    Preset the header's bar picks (#819)."""
+    load (#1163: 84 in one page ran the browser out of memory), each over its caption in each Preset it is shown for
+    (presets, None: every one) as Blender's still of what it opens in that Preset (model/render/pictures.py still,
+    #1165), shown for that Preset alone, as the header's bar picks it (#819)."""
     site = "https://yellowpine.com/noggin/images/"
     figs = "".join(
-        f'<figure{themed(ps) if ps else ""}><a href="{opens(d, link)}">'
-        f'<img src="{site}{pictures.picture(d, "isometric")}" alt="{c}" loading="lazy"></a>'
+        f'<figure{themed([p])}><a href="{opens(d, link)}">'
+        f'<img src="{site}{pictures.still(d + pictures.SUFFIX[p], link)}" alt="{c}" loading="lazy"></a>'
         f"<figcaption>{c}</figcaption></figure>"
         for d, link, c, ps in cells
+        for p in ps or g.PRESETS
     )
     return f'<div class="noggin-{kind} not-content">{figs}</div>'
 
 
 def stage_views():
     """Each Stage in the viewer (#898, for the panels and Explode's Parts level, #811): from the side, isometric and
-    with every part apart."""
-    how = (("view=side", ", from the side"), ("view=isometric", ""), ("explode=2", ", its parts apart"))
-    return viewers([(d, link, stage(d) + label, None) for d in BONY for link, label in how])
+    with every part apart (model/render/pictures.py cells)."""
+    label = {"side": ", from the side", "isometric": "", "apart": ", its parts apart"}
+    return viewers([(d, link, stage(d) + label[what], ps) for d, link, ps, what in pictures.cells()["views"]])
 
 
 def figures(labels, kind, links=None):
@@ -257,10 +260,9 @@ def front_views():
 
 
 def motions():
-    """The Mech in motion (#839): Stage 1, the eye block, per motion it plays (model/trajectories.py motions: its
+    """The Mech in motion (#839): Stage 1, the eye block, per motion it plays (model/render/pictures.py cells: its
     gestures and Rest), each a link to the viewer page repeating it (viewers, #1163), under its name."""
-    doc = pictures.STAGE1
-    return viewers([(doc, f"gesture={m}", m.capitalize(), None) for m in trajectories.motions(doc)], "motions")
+    return viewers([(d, link, m.capitalize(), ps) for d, link, ps, m in pictures.cells()["motions"]], "motions")
 
 
 def opens(doc, link=""):
@@ -293,25 +295,10 @@ def hero():
 
 
 def part_pictures():
-    """Each part of the Mech in the viewer (#898): one per mesh, in the first Stage it is in, that part at full
-    look and the rest ghosted (part=), isometric, under its name; one only some Presets draw (the skull's bones, a
-    Skin's Shells, #813) shown for them alone (#806, #819)."""
-    cells, seen = [], set()
-    for d in BONY:
-        drawn = {
-            p: g.dressed(d + g.SKELETON_SUFFIX[t["Skeleton shape"]], t["Skin shape"]) for p, t in g.PRESETS.items()
-        }
-        for doc in dict.fromkeys([d, *drawn.values()]):
-            for name, p in stages.STAGES[doc].parts.items():
-                stem = stages.stem(p.file).removesuffix(g.MECHANICAL)
-                if stem in seen:
-                    continue
-                seen.add(stem)
-                presets = [ps for ps, dd in drawn.items() if name in stages.STAGES[dd].parts]
-                part = name.rsplit(":", 1)[0].replace(" ", "+")
-                label = HARDWARE.get(stem, stem)
-                cells.append((d, f"part={part}&view=isometric", label, presets if len(presets) < len(drawn) else None))
-    return viewers(cells)
+    """Each part of the Mech in the viewer (#898): one per mesh, in the first Stage it is in, that part at full look and
+    the rest ghosted (part=), isometric, under its name; one only some Presets draw (the skull's bones, a Skin's
+    Shells, #813) shown for them alone (#806, #819; model/render/pictures.py cells)."""
+    return viewers([(d, link, HARDWARE.get(s, s), ps) for d, link, ps, s in pictures.cells()["parts"]])
 
 
 HARDWARE = {

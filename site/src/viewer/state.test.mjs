@@ -3,7 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { expect, test } from "vitest";
 import { moments } from "../macros.json";
 import {
-  ANIMATING, VIEW, address, between, caption, glb, looped, mixed, moves, opened, paint, partOf, shows, touched,
+  VIEW, address, between, caption, glb, looped, mixed, moves, opened, paint, partOf, shows,
 } from "./state.mjs";
 import { PRESETS } from "../theme.mjs";
 
@@ -147,17 +147,6 @@ test("each Explode step moves from one level to the next, still at both ends, ha
   expect(between(levels, 1.5)).toEqual([0, 2, 2]);
   expect(between(levels, 2)).toEqual([0, 2, 4]);
   expect(between(levels, 0.01)[1]).toBeLessThan(0.0001);  // eased: it starts still
-});
-
-test("of the viewers on screen, the three that came into view or were touched last animate (#839)", () => {
-  expect(ANIMATING).toBe(3);
-  let seen = [];
-  for (const v of ["a", "b", "c", "d"]) seen = touched(seen, v, true);  // scrolled into view in turn
-  expect(seen.slice(-ANIMATING)).toEqual(["b", "c", "d"]);
-  seen = touched(seen, "a", true);  // a drag on the one held still
-  expect(seen.slice(-ANIMATING)).toEqual(["c", "d", "a"]);
-  seen = touched(seen, "d", false);  // scrolled away
-  expect(seen).toEqual(["b", "c", "a"]);
 });
 
 test("a viewer in a page opens on its own link, the Stage its own (#839)", () => {

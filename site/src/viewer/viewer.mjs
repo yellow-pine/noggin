@@ -6,10 +6,9 @@
 //   <div class="noggin-viewer" data-stage="stage1" data-link="gesture=wink&view=front&part=jaw">
 //     <figure>its still</figure><p class="noggin-open"><a href="…/viewer/?stage=1&gesture=wink">Open …</a></p></div>
 // whose link GitHub shows and this replaces; the footer (src/components/Footer.astro) loads this module there, which
-// Vite bundles with three.js from npm. A page may hold several (#839): one WebGL renderer draws them all, each into
-// its own canvas, each GLB is loaded once, and a viewer loads its Stage only once scrolled into view (the home's on a
-// phone, data-tap, once tapped), its still until then; of those on screen the three that came into view or were
-// touched last animate (state.mjs touched), the rest hold their last frame. Every viewer plays its Stage's hero loop
+// Vite bundles with three.js from npm. A page holds one at most (#1163; Pictures links each view to the /viewer page
+// over Blender's still of it, #1165): it loads its Stage only once scrolled into view (the home's on a phone, data-tap,
+// once tapped), its still until then, and animates while on screen. Every viewer plays its Stage's hero loop
 // (state.mjs looped: Rest where there is none, #889) unless its link names a gesture, which it repeats; it opens from
 // its link's view= (front, side, isometric; else the default framing) and, with part=, shows that part alone at full
 // look, the rest ghosted. The viewer with Stage buttons (the /viewer page) keeps the address its deep link:
@@ -32,44 +31,15 @@ import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { fit, lineWidth, radiusPx } from "./frame.mjs";
 import {
-  ANIMATING, LEVELS, address, between, caption as captionFor, glb, looped, mixed, moves, opened, paint, partOf,
-  shows, title, touched,
+  LEVELS, address, between, caption as captionFor, glb, looped, mixed, moves, opened, paint, partOf, shows, title,
 } from "./state.mjs";
 import { AXES, picked } from "../theme.mjs";
 
 // the GLBs (just site copies web/build there) and the Draco decoder from npm (package.json prebuild) sit at viewer/
 const here = (f) => `${import.meta.env.BASE_URL.replace(/\/$/, "")}/viewer/${f}`;
 const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(here("draco/")));
-const glbs = {};  // each GLB's load, once a page: every viewer of it draws its own clone (its geometry shared)
+const glbs = {};  // each GLB's load, once a page: a Stage switched back to draws a clone of it (its geometry shared)
 const fetched = (file) => (glbs[file] ??= loader.loadAsync(here(`${file}.glb`)));
-// the one WebGL renderer of the page (#839): it draws a viewer in the bottom-left of its own canvas, which grows to the
-// largest viewer, and the viewer copies that corner into its canvas; see-through, the page's own background behind
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(devicePixelRatio);
-renderer.shadowMap.enabled = true;
-renderer.setScissorTest(true);
-const frames = new Map();  // each viewer's frame (its root: its step of dt seconds and its draw)
-let seen = [];  // the viewers on screen, by when they came into view or were touched (state.mjs touched)
-const watch = new IntersectionObserver((entries) => {
-  for (const e of entries) {
-    seen = touched(seen, e.target, e.isIntersecting);
-    if (e.isIntersecting) e.target.dispatchEvent(new Event("noggin-seen"));
-  }
-});
-
-function draw(canvas, scene, camera) {
-  const w = canvas.clientWidth, h = canvas.clientHeight, size = renderer.getSize(new THREE.Vector2());
-  if (!w || !h) return;
-  if (size.x < w || size.y < h) renderer.setSize(Math.max(size.x, w), Math.max(size.y, h), false);
-  renderer.setViewport(0, 0, w, h);
-  renderer.setScissor(0, 0, w, h);
-  renderer.render(scene, camera);
-  const r = renderer.getPixelRatio(), [W, H] = [Math.floor(w * r), Math.floor(h * r)], from = renderer.domElement;
-  if (canvas.width !== W || canvas.height !== H) [canvas.width, canvas.height] = [W, H];
-  const out = canvas.getContext("2d");
-  out.clearRect(0, 0, W, H);
-  out.drawImage(from, 0, from.height - H, W, H, 0, 0, W, H);
-}
 const FOV = 20;
 // framed from its view (state.mjs VIEWS) as the GIFs are on load and Stage switch (MARGIN x the tightest fit), and
 // lines line_px wide when the Stage fills a 4:3 frame line_at wide, as in the hero GIF (640 x 480)
@@ -89,6 +59,11 @@ function mount(root) {
   const link = opened(search(), names, root.dataset.stage), VIEW = new THREE.Vector3(...link.view).normalize();
   const canvas = document.createElement("canvas");
   if (!poster) root.appendChild(canvas);
+  // see-through: the page's own background behind
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(devicePixelRatio);
+  renderer.shadowMap.enabled = true;
+  const drawn = new THREE.Vector2();
   canvas.setAttribute("role", "img");
   const zoom = "zoom" in root.dataset;
   const how = zoom ? "drag to turn it, scroll or pinch to zoom" : "drag to turn it";
@@ -379,7 +354,10 @@ function mount(root) {
     lineWidths();
     key.position.fromArray(look.key).normalize().applyQuaternion(camera.quaternion);
     key.position.multiplyScalar(2 * reach).add(sphere.center);
-    draw(canvas, scene, camera);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    if (!renderer.getSize(drawn).equals({ x: w, y: h })) renderer.setSize(w, h, false);
+    renderer.render(scene, camera);
   }
 
   for (const b of stages) b.addEventListener("click", () => (load(b.dataset.stage), share()));
@@ -392,19 +370,19 @@ function mount(root) {
   });
   for (const s of picks) s.value = mix[s.dataset.axis];
   addEventListener("resize", () => scene && (resize(), frame(0)));
-  canvas.addEventListener("pointerdown", () => seen.includes(root) && (seen = touched(seen, root, true)));
-  frames.set(root, frame);
   const start = () => load(link.stage, link.gesture, link.explode);
   // the home's on a phone (data-tap): its still until a tap, so it costs no GLB on mobile data unasked
-  if ("tap" in root.dataset && matchMedia("(pointer: coarse)").matches) root.addEventListener("click", start, { once: true });
-  else root.addEventListener("noggin-seen", start, { once: true });
-  watch.observe(root);
+  const tap = "tap" in root.dataset && matchMedia("(pointer: coarse)").matches;
+  if (tap) root.addEventListener("click", start, { once: true });
+  let shown = false;  // on screen: it loads once there and animates while there
+  new IntersectionObserver(([e]) => (shown = e.isIntersecting) && !tap && !current && start()).observe(root);
+  const timer = new THREE.Timer();
+  renderer.setAnimationLoop((t) => {
+    timer.update(t);
+    const dt = timer.getDelta();
+    if (shown) frame(dt);
+  });
 }
 
-document.querySelectorAll(".noggin-viewer").forEach(mount);
-const timer = new THREE.Timer();
-renderer.setAnimationLoop((t) => {
-  timer.update(t);
-  const dt = timer.getDelta();
-  for (const root of seen.slice(-ANIMATING)) frames.get(root)(dt);
-});
+const one = document.querySelector(".noggin-viewer");  // one a page (#1163, site.test.mjs)
+if (one) mount(one);

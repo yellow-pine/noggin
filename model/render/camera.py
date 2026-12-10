@@ -38,14 +38,3 @@ def fit(points, eye_dir, up, aspect, lens=None, margin=1.0):
     depth = min(-(a + b) / (2 * tx), -(c + d) / (2 * ty))
     m[:3, 3] = (a - b) / 2 * right + (c - d) / 2 * top + depth * -back
     return Camera(m, lens, None)
-
-
-def stand(cam, points, scale, aspect, gap=0.05):
-    """An orthographic camera at `scale` with the lowest point `gap` x the frame height above the frame bottom, same
-    view and horizontal centre: Stage panels side by side share one scale and one ground line."""
-    m = cam.matrix.copy()
-    top = m[:3, 1]
-    height = scale / aspect
-    low = (np.asarray(points, float) @ top).min()
-    m[:3, 3] += (low + height * (0.5 - gap) - m[:3, 3] @ top) * top
-    return Camera(m, None, scale)

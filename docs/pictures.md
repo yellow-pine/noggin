@@ -1,8 +1,8 @@
 # Pictures
 
 The Mech (#51) as its model has it: our own parts and our Envelopes of the hardware we own, posed by MuJoCo, drawn by
-Blender in CI on every merge to main and never kept in git (ADR 0009, ADR 0024). Blender renders six
-stills (the front doors below and a poster per Stage); every other picture here opens in the web viewer, which draws
+Blender in CI on every merge to main and never kept in git (ADR 0009, ADR 0024). Every picture here is Blender's
+still, in the Preset the Theme bar picks; each but the front doors opens what it shows in the web viewer, which draws
 Blender's GLBs in the same look (ADR 0008), one viewer a page (#1163). How they are made: [Model notes](model-notes.md).
 
 ## The Mech
@@ -19,7 +19,7 @@ Stage by Stage, in the Preset the Theme bar at the top picks, the default one ([
 pick another: Stage 1 the eye block on its test stand with the eyes Core, Stage 2
 adds the Torso, the neck and the boards, Stage 3 the jaw, the whole Mech. Each from the side, isometric and with every
 part apart, each slid out the way it goes on: a servo or horn along its shaft, a part on a pivot along its axis, a board
-off its carrier. Each picture, its Stage's poster, opens it in the viewer. Under them, the stills the home shows: Stage 1 from the front, Stage 3 isometric
+off its carrier. Each opens it so in the viewer. Under them, the stills the home shows: Stage 1 from the front, Stage 3 isometric
 and Stage 3 from the side, exploded.
 
 ## In motion
