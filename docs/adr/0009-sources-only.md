@@ -52,6 +52,8 @@
 > Amended 2026-11-04 (#894, ADR 0024): the parts and the trajectories are built once before `Render`, which every
 > shard restores from the cache; Blender renders about six stills (the README's three and a poster per Stage), the
 > viewer standing in for every other picture.
+> Amended 2026-12-09 (#1165): Blender renders a still of each Pictures cell too, in each Preset it is shown for (about
+> 150, in the same `Render` job), each opening its view in the viewer.
 > Amended 2026-11-04 (#873, ADR 0025): the realistic Skeleton's source is a committed, compressed Blender scene under
 > a size cap, holding one derived copy, its Scene Mech, which CI replaces with the Mech it just built before it exports.
 > Amended 2026-11-04 (#944, Cansin): no run or job is cancelled early; only Deploy and Release keep a group. Every run

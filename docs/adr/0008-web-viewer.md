@@ -75,6 +75,9 @@
 > Amended 2026-12-09 (#1163): no page load mounts more than one viewer: Pictures' 84 ran the browser out of WebGL
 > contexts and memory. Pictures' grids are links to the /viewer page at each one's deep link, each over its Stage's
 > poster, and a page's first deep link alone becomes its viewer; a later one stays a link (site/site.test.mjs).
+> Amended 2026-12-09 (#1165, Cansin's pick): each Pictures cell is Blender's still of what it opens (its Stage at that
+> view, the gesture's pose, the part alone), one per Preset, in place of its Stage's poster; the viewer drops what
+> drew several viewers in a page (one renderer copying into each canvas, three animating at a time).
 
 The README's stills and GIFs show the Mech from fixed angles. The web viewer is a public page on GitHub Pages
 (yellow-pine.github.io/noggin, linked from the README) where anyone can orbit and zoom a Stage, play each gesture and

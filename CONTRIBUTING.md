@@ -193,7 +193,7 @@ Thanks for stopping by. noggin is a small hobby project, run in the open.
   tests it and plays it in Chrome, once (#732). The sim's reports are keyed on what they are made from
   (`scripts/inputs.py`, as the pictures'), so a CI edit runs no sim.
 - `Model` runs on eight shards, `just mech` one of their units, balanced by the seconds CI measured in
-  `model/durations.json`, and `Render` in one job, its parts and trajectories built once for its six stills and the
+  `model/durations.json`, and `Render` in one job, its parts and trajectories built once for its stills and the
   GLBs (#898); `just model-durations <id>` refreshes it from a run's `durations-*` artifacts. A cold parts
   cache is built and cut in `Convex`, which saves it for the shards. CI renders no picture and bakes no GLB, and no
   workflow uploads an artifact or release asset with the parts, their cut, a picture or a GLB: every artifact of a

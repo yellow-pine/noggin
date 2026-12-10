@@ -285,8 +285,9 @@ test("every picture and GLB the site ships, links or draws is one of the Mech's 
   }
 });
 
-// a Pictures grid's links to the viewer page (#1163): each one's query, its Stage's poster's file
+// a Pictures grid's links to the viewer page (#1163): each one's query, one per Preset it is shown for (#1165)
 const VIEWER = 'https://yellowpine.com/noggin/viewer/?stage=';
+const PRESETS = Object.keys(numbers.theme.presets).length;
 const opens = (grid) =>
   page(route('docs/pictures.md')).querySelectorAll(`${grid} figure > a`).map((a) => a.getAttribute('href'))
     .filter((href) => href.startsWith(VIEWER)).map((href) => href.slice(VIEWER.length));
@@ -294,21 +295,33 @@ const opens = (grid) =>
 test("Pictures shows the front doors' stills at full size and every other picture as a link to the viewer (#898, #1163)", () => {
   const cells = page(route('docs/pictures.md')).querySelectorAll('.noggin-views figure > a');
   const file = (url) => url.split('/').at(-1), opener = (a) => a.getAttribute('href').startsWith(VIEWER);
-  const stills = cells.filter((a) => !opener(a)), posters = numbers.published.images.slice(3); // a poster per Stage
+  const stills = cells.filter((a) => !opener(a));
   expect(stills.map((a) => file(a.getAttribute('href')))).toEqual(numbers.published.images.slice(0, 3));
   for (const a of stills) expect(a.querySelector('img').getAttribute('src')).toBe(a.getAttribute('href'));
-  for (const a of cells.filter(opener)) // its Stage's poster
-    expect(file(a.querySelector('img').getAttribute('src'))).toBe(posters[a.getAttribute('href')[VIEWER.length] - 1]);
   const links = opens('.noggin-views').map((q) => q.replace(/^\d&/, ''));
-  for (const each of ['view=side', 'view=isometric', 'explode=2']) expect(links.filter((l) => l === each)).toHaveLength(3);
-  expect(links.filter((l) => l.startsWith('part=')).length).toBeGreaterThan(40); // each part alone, the rest ghosted
+  for (const each of ['view=side', 'view=isometric', 'explode=2']) expect(links.filter((l) => l === each)).toHaveLength(3 * PRESETS);
+  expect(links.filter((l) => l.startsWith('part=')).length).toBeGreaterThan(40); // each part alone
+});
+
+// #1165: each cell over Blender's still of what it opens, its own, one the site publishes, named for its link
+test('each Pictures cell shows a still of its own of what it opens (#1165)', () => {
+  const figures = page(route('docs/pictures.md')).querySelectorAll('figure').filter((f) =>
+    f.querySelector('a')?.getAttribute('href').startsWith(VIEWER));
+  const stills = figures.map((f) => f.querySelector('img').getAttribute('src').split('/').at(-1));
+  expect(new Set(stills).size).toBe(stills.length);
+  for (const [i, f] of figures.entries()) {
+    const link = f.querySelector('a').getAttribute('href').slice(VIEWER.length).replace(/^\d&/, '');
+    expect(numbers.published.images).toContain(stills[i]);
+    expect(stills[i]).toMatch(new RegExp(`-${link.replace(/[^A-Za-z0-9]+/g, '-')}\\.webp$`));
+    expect(f.getAttribute('data-presets')).toMatch(/^[\w-]+$/); // shown for one Preset, the still drawn in it
+  }
 });
 
 test("Pictures links each motion of Stage 1 to the viewer playing it, under its name (#839, #1163)", () => {
-  const motions = [...Object.keys(numbers.moments), 'rest'];
-  expect(opens('.noggin-motions').sort()).toEqual(motions.map((g) => `1&gesture=${g}`).sort()); // its gestures and Rest
+  const motions = [...Object.keys(numbers.moments), 'rest'], each = (xs) => xs.flatMap((x) => Array(PRESETS).fill(x));
+  expect(opens('.noggin-motions').sort()).toEqual(each(motions.map((g) => `1&gesture=${g}`)).sort()); // gestures, Rest
   const captions = page(route('docs/pictures.md')).querySelectorAll('.noggin-motions figcaption').map((c) => c.text.toLowerCase());
-  expect(captions.sort()).toEqual(motions.sort());
+  expect(captions.sort()).toEqual(each(motions).sort());
 });
 
 test("every viewer in a page holds a plain link to what it plays in the viewer page, which GitHub shows (#889)", () => {

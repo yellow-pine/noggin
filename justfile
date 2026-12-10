@@ -216,12 +216,12 @@ view doc="mech-back-mechanical": venv ours
 trajectories *docs=env("TRAJ_DOCS", ""): venv ours
     {{HEAVY}} {{PY}} -m model.trajectories {{docs}}
 
-# Blender pictures, the Mech's six stills from its trajectories (model/build/pictures, #898)
+# Blender pictures, the Mech's stills from its trajectories (model/build/pictures, #898, #1165)
 [group('heavy')]
 render: venv ours trajectories
     BLENDER={{BLENDER}} {{HEAVY}} {{PY}} -m model.render.pictures views
 
-# the site's pictures (model/render/pictures.py published) in model/build/images: six stills, the front doors' three and a poster per Stage (Checks' Render runs `just pictures all`, #649, #898)
+# the site's pictures (model/render/pictures.py published) in model/build/images: the front doors' three and a still per Pictures cell and Preset (Checks' Render runs `just pictures all`, #649, #898, #1165)
 [group('heavy')]
 pictures *what: venv ours trajectories
     BLENDER={{BLENDER}} {{HEAVY}} {{PY}} -m model.render.pictures site {{what}}

@@ -4,7 +4,7 @@ Decisions that are not in the code. Vocabulary: GLOSSARY.md (Model section); str
 
 ## Rendering rules (2026-10-31, #47)
 - The Mech is published (Cansin, 2026-11-02, #649, docs/adr/0019): Checks' `Render` (one job since #898, its
-  parts and trajectories built once) renders its six stills (`just pictures all`) and bakes its viewer GLB, a clip per motion it plays since #663 (`just web` with its
+  parts and trajectories built once) renders its stills (`just pictures all`) and bakes its viewer GLB, a clip per motion it plays since #663 (`just web` with its
   document), when what they are made from changed; the site shows them on [Pictures](pictures.md) and at /viewer/,
   from main. No PR preview (#673).
 - Stills alone (Cansin, 2026-11-03, #839): Blender renders no motion, no animated WebP or GIF (the eye gimbal's
@@ -13,7 +13,7 @@ Decisions that are not in the code. Vocabulary: GLOSSARY.md (Model section); str
   Preset.
 - No screenshots, reference-photo canvases or overlay views: every picture is rendered in Blender (headless, Eevee)
   posed from MuJoCo's baked trajectories (model/trajectories.py `poses`, `just trajectories`; #150): `just render` for
-  the six stills (#898: the front doors and a poster per Stage);
+  the stills (the front doors and each Pictures cell's in each Preset, #1165);
   code in model/render, output in model/build/pictures. Only what the site shows is rendered (#470). The gestures play
   in the web viewer, not in GIFs (#468, #839).
 - Parts carry their Colour group's filament colour in the Preset's Palettes (#805, #819, docs/adr/0022: model/geometry.py
@@ -43,16 +43,19 @@ Decisions that are not in the code. Vocabulary: GLOSSARY.md (Model section); str
 - Every picture is one WebP with a transparent background, its lines one mid grey (blender.py INK) that reads on the
   site's light and dark pages alike (Cansin, #470, #489: white lines on the dark theme read badly; of three greys
   she took the darkest). No backdrop, disc or tint behind the Mech.
-- Six stills alone (Cansin, 2026-11-04, #889, #898): the front doors below and a poster per Stage (pictures.py
-  POSTERS: each Stage at rest in the default Preset, isometric from its front left (+X, -Y, +Z), orthographic, the three
-  at one scale on one ground line, framed tight to the largest silhouette, a viewer's still until it loads). Every
-  other picture is a viewer embed (macros.py viewers): Pictures shows each Stage from the side (+X), isometric and at
-  Explode's Parts level (stage_views), and each part alone, the rest ghosted (part_pictures).
+- The stills (Cansin, 2026-12-09, #1165, after #889, #898, #1163): the front doors below, and a still of what each of
+  Pictures' cells opens in the viewer (pictures.py cells, stills; macros.py viewers), one per Preset it is shown for,
+  the Theme bar showing the picked one's: each Stage from the side (+X), isometric from its front left (+X, -Y, +Z)
+  and at Explode's Parts level (stage_views), Stage 1 at each motion's pose furthest from where it starts, from the
+  viewer's default framing (motions), and each part alone, isometric (part_pictures; the viewer ghosts the rest round
+  it, which would hide a small part in a small still). Each at rest unless its gesture moves it, orthographic, framed
+  tight on its own in a square CELL_PX wide; about 150 (3 front doors, 9 views, 7 motions and 68 parts, most in both
+  Presets), six Blender runs, one per document and Preset.
 - The front doors (Cansin, 2026-11-02, #739): the README's top and the site's home show three side by side, in the
   default Preset, the Default build (#819), whichever Preset is picked, its mechanism bare of every Shell until a finished
   Skin exists (Cansin, 2026-11-03, #843: pictures.py bare): Stage 1 from the front, Stage 3 isometric and Stage 3 from
-  the side, exploded by the viewer's offsets (pictures.py FRONT, EXPLODE), each framed tight on its own at the posters'
-  size and also on Pictures.
+  the side, exploded by the viewer's offsets (pictures.py FRONT, EXPLODE), each framed tight on its own (FRONT_SIZE)
+  and also on Pictures.
 - Explode's Parts level (Cansin, 2026-11-03, #811): the viewer's `explode=2`, each part on its sub-assembly's
   offset (EXPLODE) slid out along its Assembly direction (pictures.py directions: a servo and its horn along the shaft,
   a part on a pivot or rod joint along its axis away from the Stage's middle, a board or the pack off its seat) until

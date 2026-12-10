@@ -1,19 +1,21 @@
 """Every picture the site serves (published()), rendered in Blender (#47; rules in docs/model-notes.md), each document
 posed from its baked trajectories (model/trajectories.py, `just trajectories`): MuJoCo's poses (#150). Each picture is a
 WebP with a transparent background, its lines one grey for the site's light and dark themes (blender.py INK, #470).
-Six stills alone (#898): the front doors (FRONT, #739: the README's three) and a poster per Stage (POSTERS: each at
-rest, a trajectory's first frame, isometric in the default Preset, framed among themselves); the viewer stands in for
-every other picture (#839, #898). `views` (`just render`) renders them; `site next` (`just pictures all`, Checks'
-Render) also copies them where the site serves them from, model/build/images (#649).
+Stills alone (#839): the front doors (FRONT, #739: the README's three) and a still of what each Pictures cell opens in
+the viewer, in each Preset it is shown for (cells, stills, #1165); the Mech moves in the viewer alone. `views` (`just
+render`) renders them; `site next` (`just pictures all`, Checks' Render) also copies them where the site serves them
+from, model/build/images (#649).
 Usage: python -m model.render.pictures views | site next (Blender at $BLENDER)"""
 
 import functools
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
+from urllib.parse import parse_qsl
 
 import imageio_ffmpeg
 import numpy as np
@@ -26,9 +28,9 @@ from model.render import camera, scene
 OUT = os.path.join(stages.REPO, "model", "build", "pictures")
 BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "blender.py")
-# the views (Cansin, #470): from the left side and isometric from the front left, by eye direction and up; the posters
-# at one scale on one ground line, framed tight: the largest one's silhouette plus PAD of it each side
-VIEWS = {"side": (g.X, g.Z), "isometric": ((1, -1, 1), g.Z)}
+# the views (Cansin, #470): from the left side and isometric from the front left, by eye direction and up; and the
+# viewer's framing where its link names no view= (site/src/viewer/state.mjs VIEW, its glTF's y-up our +Z, its +z our -Y)
+VIEWS = {"side": (g.X, g.Z), "isometric": ((1, -1, 1), g.Z), None: ((-0.25, -0.933, 0.259), g.Z)}
 # the pictures per Preset alone (#819): {name: (document, Preset)}, each Stage in the Preset's Skeleton shape painted in
 # its Palettes, named by the Stage as Bones, the default Preset's alone, another's -<its slug> (stage1-morty)
 SUFFIX = {p: f"-{g.slug(p)}" if i else "" for i, p in enumerate(g.PRESETS)}
@@ -38,7 +40,8 @@ DRAWN = {  # each Stage in each Preset's Skeleton shape, Stage 3 in its Skin sha
     for p, t in g.PRESETS.items()
     for s in BONY
 }
-PANEL_WIDTH, PAD = 800, 0.03
+FRONT_SIZE = (800, 1260)  # px: the front doors', as tall as the Stages' isometric silhouettes framed them (#898)
+CELL_PX = 400  # a Pictures cell's still, square: twice its grid's column (9rem and more) on a sharp screen (#1165)
 MARGIN = 1.06
 WEBP_QUALITY = 85  # lossy colour, lossless alpha
 # the web viewer's exploded Mech (macros.py explode, #482, #664), mm: the neck lifted off the base, the eyes off
@@ -78,7 +81,7 @@ BOARDS = ("receiver", "core")  # out along their local y, the Shield's pins' (mo
 # the front doors (#739: the README's top, the site's home), side by side in this order, in the default Preset alone,
 # its mechanism without a Skin (bare) until a finished Skin exists (#843): Stage 1 from the front, its eyes facing
 # the camera; Stage 3 isometric; Stage 3 from the side, exploded (EXPLODE); each (DRAWN's name, eye direction,
-# exploded), framed tight on its own at the posters' size
+# exploded), framed tight on its own (FRONT_SIZE)
 STAGE1, STAGE3 = BONY[0], next(iter(g.MECH))
 FRONT = {
     f"{STAGE1}-front.webp": (STAGE1, (0, -1, 0), False),
@@ -89,17 +92,44 @@ IMAGES = os.path.join(stages.REPO, "model", "build", "images")
 ALL = "all"
 
 
-def picture(name, view):
-    return f"{name}-{view}.webp"
+def cells():
+    """Pictures' grids (macros.py viewers, #898), each cell (Stage as Bones, its link in the viewer, the Presets it is
+    shown for, None for every one, and what it shows): each Stage from the side, isometric and with every part apart
+    (#811); Stage 1 per motion it plays (model/trajectories.py motions: its gestures and Rest, #839); each part, by its
+    file's stem, in the first Stage it is in, isometric, one only some Presets draw (the skull's bones, a Skin's Shells,
+    #813) shown for them alone (#806, #819)."""
+    how = (("side", "view=side"), ("isometric", "view=isometric"), ("apart", "explode=2"))
+    views = [(d, link, None, what) for d in BONY for what, link in how]
+    motions = [(STAGE1, f"gesture={m}", None, m) for m in trajectories.motions(STAGE1)]
+    parts, seen = [], set()
+    for d in BONY:
+        drawn = {p: DRAWN[d + SUFFIX[p]][0] for p in g.PRESETS}
+        for doc in dict.fromkeys([d, *drawn.values()]):
+            for name, p in stages.STAGES[doc].parts.items():
+                stem = stages.stem(p.file).removesuffix(g.MECHANICAL)
+                if stem in seen:
+                    continue
+                seen.add(stem)
+                presets = [ps for ps, dd in drawn.items() if name in stages.STAGES[dd].parts]
+                part = name.rsplit(":", 1)[0].replace(" ", "+")
+                parts.append((d, f"part={part}&view=isometric", presets if len(presets) < len(drawn) else None, stem))
+    return {"views": views, "motions": motions, "parts": parts}
 
 
-# a poster per Stage (#898): its still until a viewer of it loads, the default Preset's (DRAWN's unsuffixed names)
-POSTERS = [picture(s, "isometric") for s in BONY]
+def still(name, link):
+    """The still of a cell (cells) in a Preset: DRAWN's name and the cell's link, "stage1-morty-gesture-wink.webp"."""
+    return f"{name}-{re.sub(r'[^A-Za-z0-9]+', '-', link)}.webp"
+
+
+def stills():
+    """{still: (DRAWN's name, link)}: each cell's in each Preset it is shown for (#1165)."""
+    every = [(d + SUFFIX[p], link) for grid in cells().values() for d, link, ps, _ in grid for p in ps or g.PRESETS]
+    return {still(*c): c for c in every}
 
 
 def published():
-    """Every picture the site serves (#649, #898): the front doors' three (#739), then a poster per Stage."""
-    return [*FRONT, *POSTERS]
+    """Every picture the site serves (#649, #898): the front doors' three (#739), then each Pictures cell's (#1165)."""
+    return [*FRONT, *stills()]
 
 
 def bare(doc, mats):
@@ -278,26 +308,38 @@ def render(name, manifest, shots):
 
 
 def views():
-    """The posters (each Stage in the default Preset at rest as MuJoCo settles it, where every gesture starts), at one
-    scale and one frame: the largest silhouette among them; and the front doors (FRONT) at their size."""
-    plans = {}
-    for name in BONY:  # the default Preset's names (DRAWN)
-        _, manifest, hulls = prepare(name)
-        mats = trajectories.poses(DRAWN[name][0], "wink")[0]
-        plans[name] = (manifest, hulls, mats, points(hulls, mats))
-    fits = {n: camera.fit(plans[n][3], *VIEWS["isometric"], 1) for n in plans}
-    # one scale and one frame for every poster: the widest and the tallest silhouette, PAD of the larger round them
-    w, h = np.max([[np.ptp(plans[n][3] @ c.matrix[:3, i]) for i in (0, 1)] for n, c in fits.items()], axis=0)
-    pad = PAD * max(w, h)
-    w, h = w + 2 * pad, h + 2 * pad
-    size = (PANEL_WIDTH, 2 * round(PANEL_WIDTH * h / w / 2))
-    for name, (manifest, hull, mats, pts) in plans.items():
-        shots = [shot(f"{name}-isometric", size, camera.stand(fits[name], pts, w, w / h, pad / h), [mats])]
-        for f, (_, eye, apart) in ((f, how) for f, how in FRONT.items() if how[0] == name):
-            pose = bare(DRAWN[name][0], exploded(DRAWN[name][0], mats) if apart else mats)
-            cam = camera.fit(points(hull, pose), eye, g.Z, size[0] / size[1], None, MARGIN)
-            shots.append(shot(f.removesuffix(".webp"), size, cam, [pose]))
+    """The front doors (FRONT) and Pictures' stills (stills), a Blender run per document: each at rest as MuJoCo settles
+    it, where every gesture starts, unless its link names a gesture."""
+    todo = stills().values()
+    for name, (doc, _) in DRAWN.items():
+        links, fronts = [link for n, link in todo if n == name], [(f, h) for f, h in FRONT.items() if h[0] == name]
+        if not links and not fronts:
+            continue
+        _, manifest, hull = prepare(name)
+        rest = trajectories.poses(doc, "wink")[0]
+        shots = [cell(name, link, hull, rest) for link in links]
+        for f, (_, eye, apart) in fronts:
+            pose = bare(doc, exploded(doc, rest) if apart else rest)
+            cam = camera.fit(points(hull, pose), eye, g.Z, FRONT_SIZE[0] / FRONT_SIZE[1], None, MARGIN)
+            shots.append(shot(f.removesuffix(".webp"), FRONT_SIZE, cam, [pose]))
         render(name, manifest, shots)
+
+
+def cell(name, link, hull, rest):
+    """The shot of a cell's still (#1165): what its link opens in the viewer (site/src/viewer/state.mjs opened), framed
+    tight, square: its gesture at the pose furthest from where it starts, its Explode level, its part alone (the
+    viewer ghosts the rest, which would hide it in a small still), from its view."""
+    doc, at = DRAWN[name][0], dict(parse_qsl(link))
+    pose = rest
+    if at.get("gesture", "rest") != "rest":  # Rest's still is the rest pose, not a blink it may play
+        frames = trajectories.poses(doc, at["gesture"])
+        pose = max(frames, key=lambda f: sum(np.abs(np.subtract(f[n], frames[0][n])).sum() for n in f))
+    if "explode" in at:
+        pose = exploded(doc, pose, int(at["explode"]))
+    if "part" in at:
+        pose = {n: m for n, m in pose.items() if n.rsplit(":", 1)[0] == at["part"]}
+    cam = camera.fit(points(hull, pose), *VIEWS[at.get("view")], 1, None, MARGIN)
+    return shot(still(name, link).removesuffix(".webp"), (CELL_PX, CELL_PX), cam, [pose])
 
 
 def encode(name):

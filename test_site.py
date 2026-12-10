@@ -244,7 +244,8 @@ def test_the_model_notes_build_the_picture_sizes_and_colours_from_the_code():
     notes = macros.picture_numbers()
     assert "| gestures |" not in notes  # the viewer plays them (#468)
     for row in [
-        "| the front doors and the posters | 800 wide, as tall as the tallest | WebP |",
+        "| the front doors | 800 x 1260 | WebP |",
+        "| a cell of Pictures' grids, in each Preset | 400 x 400 | WebP |",
         "| anatomical | Bones | PETG Basic Dark Beige (30403) | #DBC8B6 | #DBC8B6 | #DBC8B6 |",
         "| robot | Joints | PETG Basic Black (30105) | #000000 | #424245 | #5A5A60 |",
         "| black | Bones | PETG Basic Black (30105) | #000000 | #424245 | #5A5A60 |",
@@ -348,22 +349,26 @@ STAGE_DOCS = ["stage1", "stage2", "mech-back"]  # #720: Stage 3 the head variant
 SHAPES = ["", "-mechanical"]  # each document in its Skeleton shape realistic (as Bones) and mechanical (#704, #805)
 
 
-def test_render_makes_six_stills_the_readmes_three_and_a_poster_per_stage():
-    """#898: Blender renders the README's three (the front doors, #739) and one poster per Stage, isometric in the
-    default Preset, and nothing else; the viewer stands in for every other picture. The GLBs: a Stage each in each
-    Skeleton shape (#720), Stage 3 bare too (#876)."""
+def test_render_makes_the_readmes_three_and_a_still_per_pictures_cell_in_each_preset():
+    """#898, #1165: Blender renders the README's three (the front doors, #739), then a still of each Pictures cell in
+    each Preset it is shown for, and nothing else. The GLBs: a Stage each in each Skeleton shape (#720), Stage 3 bare
+    too (#876)."""
     from model import geometry as g
     from model.render import pictures
     from web import build
 
-    assert pictures.published() == [
-        "stage1-front.webp",
-        "mech-back-bare-isometric.webp",
-        "mech-back-side-exploded.webp",
-        "stage1-isometric.webp",
-        "stage2-isometric.webp",
-        "mech-back-isometric.webp",
-    ]
+    published = pictures.published()
+    assert published[:3] == ["stage1-front.webp", "mech-back-bare-isometric.webp", "mech-back-side-exploded.webp"]
+    for still in [
+        "stage1-view-side.webp",  # a Stage's view, the default Preset's
+        "stage2-morty-explode-2.webp",  # its parts apart, Morty's
+        "stage1-gesture-wink.webp",  # a motion's pose
+        "mech-back-part-jaw-view-isometric.webp",  # a part alone
+        "mech-back-morty-part-atlas-view-isometric.webp",  # a part Morty alone draws (the skull's bones)
+    ]:
+        assert still in published
+    assert "mech-back-part-atlas-view-isometric.webp" not in published
+    assert len(published) == len(set(published)) < 160  # render cost: about 150 stills (#1165)
     assert pictures.DRAWN["stage1"] == ("stage1-mechanical", "Default build")  # the default
     assert pictures.DRAWN["mech-back-morty"] == ("mech-back", "Morty")  # no Skin shape has Shells (#850)
     bare = {f"mech-back{s}-bare": f"mech-back{s}-bare.glb" for s in SHAPES}  # Stage 3 Skinless (#876)
@@ -372,16 +377,26 @@ def test_render_makes_six_stills_the_readmes_three_and_a_poster_per_stage():
 
 
 def embeds(html):
-    """(Stage document, link, caption) of each cell in a grid of macros.py viewers: a link to the viewer page (no
-    viewer in it, #1163), over its Stage's poster."""
+    """(Preset's slug, Stage document, link, caption) of each cell of a grid of macros.py viewers, one per Preset it is
+    shown for: a link to the viewer page (no viewer in it, #1163) over the still of what it opens in that Preset
+    (#1165)."""
+    from model import geometry as g
+    from model.render import pictures
+
     assert "noggin-viewer" not in html
     pattern = (
-        r'<figure[^>]*><a href="https://yellowpine\.com/noggin/viewer/\?stage=(\d)&amp;([^"]*)">'
-        r'<img src="[^"]*/([\w-]+)-isometric\.webp".*?<figcaption>([^<]+)'
+        r'<figure data-presets="([\w-]+)"><a href="https://yellowpine\.com/noggin/viewer/\?stage=(\d)&amp;([^"]*)">'
+        r'<img src="https://yellowpine\.com/noggin/images/([^"]+)".*?<figcaption>([^<]+)'
     )
-    cells = [(int(n), link.replace("&amp;", "&"), poster, c) for n, link, poster, c in re.findall(pattern, html)]
-    assert all(STAGE_DOCS[n - 1] == poster for n, _, poster, _ in cells)  # its Stage's poster
-    return [(poster, link, c) for _, link, poster, c in cells]
+    figures = re.findall(pattern, html)
+    assert len(figures) == html.count("<figure")
+    suffix = {g.slug(p): s for p, s in pictures.SUFFIX.items()}
+    cells = []
+    for preset, n, link, still, caption in figures:
+        doc, link = STAGE_DOCS[int(n) - 1], link.replace("&amp;", "&")
+        assert still == pictures.still(doc + suffix[preset], link)  # what it opens, in its Preset
+        cells.append((preset, doc, link, caption))
+    return cells
 
 
 def test_pictures_shows_each_stage_from_the_side_isometric_and_apart_in_the_viewer():
@@ -391,7 +406,12 @@ def test_pictures_shows_each_stage_from_the_side_isometric_and_apart_in_the_view
 
     how = (("view=side", ", from the side"), ("view=isometric", ""), ("explode=2", ", its parts apart"))
     cells = embeds(macros.stage_views())
-    assert cells == [(doc, link, f"Stage {n}{label}") for n, doc in enumerate(STAGE_DOCS, 1) for link, label in how]
+    assert cells == [
+        (p, doc, link, f"Stage {n}{label}")
+        for n, doc in enumerate(STAGE_DOCS, 1)
+        for link, label in how
+        for p in ("default-build", "morty")
+    ]
     assert "<!--{{ stage_views }}-->" in (ROOT / "docs" / "pictures.md").read_text()
 
 
@@ -402,14 +422,15 @@ def test_pictures_shows_each_part_alone_in_the_viewer():
     import macros
 
     grid = macros.part_pictures()
-    cells = {caption: (stage, link) for stage, link, caption in embeds(grid)}
+    cells, presets = {}, {}
+    for preset, stage, link, caption in embeds(grid):
+        cells[caption] = (stage, link)
+        presets.setdefault(caption, []).append(preset)
     assert cells["test stand"] == ("stage1", "part=test+stand&view=isometric")
     assert cells["jaw"] == ("mech-back", "part=jaw&view=isometric")
     assert cells["Core"] == ("stage1", "part=Core+1&view=isometric")
-    assert len(cells) == len(re.findall("<figure", grid)) > 40
-    figures = re.findall(r'<figure(?: data-presets="([\w -]+)")?><a[^>]+part=([^&"]+)', grid)
-    marks = {part: mark for mark, part in figures}
-    assert marks["atlas"] == "morty" and marks["jaw"] == marks["Core+1"] == ""
+    assert len(cells) > 40
+    assert presets["atlas"] == ["morty"] and presets["jaw"] == presets["Core"] == ["default-build", "morty"]
 
 
 # #739: the front doors' three, in order, in the default Preset, the Default build (#819), bare of its Skin (#843):

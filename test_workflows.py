@@ -349,7 +349,7 @@ def test_ci_draws_uploads_and_serves_the_mech_alone():
 
 
 def test_render_builds_the_parts_and_trajectories_once_and_saves_what_site_restores():
-    """#898: six stills no longer need eight shards: one Render job draws the pictures and the GLBs on the parts and
+    """#898: the stills need no eight shards: one Render job draws the pictures and the GLBs on the parts and
     trajectories it built once, and saves them under the one key Site restores."""
     jobs = yaml.safe_load((WORKFLOWS[0].parent / "checks.yml").read_text())["jobs"]
     render = jobs["render"]
