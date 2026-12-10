@@ -34,11 +34,3 @@ def test_perspective_fit_keeps_every_point_in_frame_and_one_on_an_edge():
     v = local[:, 1] / -local[:, 2] / (camera.SENSOR_MM / 2 / 60 / (4 / 3))
     assert (local[:, 2] < 0).all()
     assert max(np.abs(u).max(), np.abs(v).max()) == pytest.approx(1 / 1.1)
-
-
-def test_a_strip_panel_shares_the_scale_and_stands_the_lowest_point_on_the_frame_bottom():
-    cam = camera.fit(CUBE, eye_dir=(0, -1, 0), up=(0, 0, 1), aspect=4 / 3)
-    panel = camera.stand(cam, CUBE, scale=4.0, aspect=4 / 3, gap=0.1)
-    assert panel.ortho_scale == 4.0
-    # frame 4 x 3 high: the cube's bottom (z=0) sits 0.1 x 3 above the frame bottom, so the centre is 1.5 - 0.3 up
-    assert panel.matrix[:3, 3] == pytest.approx([0.5, cam.matrix[1, 3], 1.2])

@@ -449,15 +449,15 @@ jobs:
           key: sim-${{ needs.changes.outputs.sim-hash }}
   # the Mech's pictures and viewer GLB, the only ones published (#649, docs/adr/0019), when what they are made from
   # changed: its parts and trajectories built once, then rendered and baked from them on CI's software GL, saved for
-  # Site (and later runs). One job (#898): its six stills took Blender ~1 min where the GLBs take ~4, and a still per
-  # Pictures cell and Preset (#1165, about 150) adds a few minutes more, while a shard more would wait as long on the
-  # shared parts and trajectories (~3 min) as it saved
+  # Site (and later runs). One job (#898): its 153 stills (the front doors and a still per Pictures cell and Preset,
+  # #1165) take Blender ~6 min, ~2 s each, and the GLBs ~4, while a shard more would wait as long on the shared parts
+  # and trajectories (~3 min) as it saved; ~12 min warm, ~25 with a cold parts cache
   render:
     name: Render
     needs: changes
     if: ${{ needs.changes.outputs.pictures != 'true' }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 45
+    timeout-minutes: 50
     permissions:
       contents: read
     container:
