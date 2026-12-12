@@ -43,11 +43,14 @@ The table of each Palette's filaments is [on the site](https://yellowpine.com/no
 
 ## Morty's Shells
 His Skin is cut from his sculpt (`model/morty`, [Credits](credits.md)): its surface the outside from the crown to the
-base, the wall grown inward, open underneath (docs/adr/0027, 0028). Seven Shells, split along his cuts: the hair, above
+base, the wall grown inward, open underneath (docs/adr/0027, 0028). Seven Shells, split along his cuts, and his mouth: the hair, above
 and behind his hairline, in two pieces on a level seam 10 mm above his eyes' centres, a crown that lifts straight up
 and a back that slides straight back; the face, with his nose and ears; each brow, its ridge over the eye, in the hair's filament,
 laid on the face, which runs on under it, and glued there;
-the chin, under the mouth line, which opens with the jaw; and the shirt, under the collar, the whole fixed body, in a
+the chin, under the mouth line, which opens with the jaw; his mouth, in the hair's filament, glued in the chin and
+opening with it, a flange behind the chin's seam along the mouth line and down its corners, so the seam reads as his
+drawn mouth line, and a lining on from it behind the upper lip and over the jaw, so his open mouth is dark, not bone
+(#1148); and the shirt, under the collar, the whole fixed body, in a
 front and a back half on a seam over each shoulder and down each arm's side, the back open low on his back at the
 switch, the USB-C port and the charge light (#879). The face is open inside each eye's own outline, where the
 eyeball is the eye white; an open lid's edge shows at the rim. Round each opening its wall is thinned from inside,

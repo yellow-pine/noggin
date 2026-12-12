@@ -183,7 +183,7 @@ PRINTED = {
 # The eyeball caps above are every Character's, and the eye whites. A Skin's Shells and their Colour groups: the hair
 # in two pieces, its crown and its back (Cansin, 2026-11-28: no straight way takes it off the skull whole), the face
 # with his nose and ears, each brow's ridge in the hair's filament (Cansin, 2026-11-27: the brows are dark), the chin
-# under the mouth line, the shirt the whole fixed body under the collar, in front and back halves (Cansin, 2026-11-29,
+# under the mouth line and his mouth glued in it (#1148), the shirt the whole fixed body under the collar, in front and back halves (Cansin, 2026-11-29,
 # #893's eleventh round: each comes straight off the Torso)
 SKINS = {"morty": "morty"}
 BED = 256.0  # the printer's bed, each way, mm: every printed piece fits it whole
@@ -195,6 +195,7 @@ SHELLS = {
         "R brow": "hair",
         "face": "face",
         "chin": "face",
+        "mouth": "hair",  # glued in the chin: his mouth line and its lining, dark (Cansin, 2026-11-30, #1148)
         "shirt front": "clothes",
         "shirt back": "clothes",
     }

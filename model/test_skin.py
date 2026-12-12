@@ -63,6 +63,7 @@ def test_the_caps_and_mortys_shells_are_worn_and_mortys_are_printed_in_skin_colo
         "R brow": ("hair", "PLA Pure"),
         "face": ("face", "PLA Pure"),
         "chin": ("face", "PLA Pure"),
+        "mouth": ("hair", "PLA Pure"),  # his mouth line and lining, dark (Cansin, 2026-11-30, #1148)
         "shirt front": ("clothes", "PLA Pure"),
         "shirt back": ("clothes", "PLA Pure"),
     }
@@ -87,9 +88,11 @@ def test_the_face_sits_on_the_gimbal_frames_beam_and_comes_off_forward():
 
 def test_each_brow_is_glued_on_the_face_and_each_pupil_in_its_cap_each_riding_with_it():
     """#850, #893: a brow has no Seat. It is laid on the face and glued there, and the face carries it on and off
-    the head; #1149: a pupil is glued in its eyeball cap's seat and turns with it."""
+    the head; #1149: a pupil is glued in its eyeball cap's seat and turns with it; #1148: his mouth is glued in the
+    chin and opens with it."""
     brows = {"morty L brow": "morty face", "morty R brow": "morty face"}
-    assert skin.GLUED == brows | {"L pupil": "L eyeball cap", "R pupil": "R eyeball cap"}
+    pupils = {"L pupil": "L eyeball cap", "R pupil": "R eyeball cap"}
+    assert skin.GLUED == brows | pupils | {"morty mouth": "morty chin"}
     assert not {s.shell for s in skin.SEATS} & skin.GLUED.keys()
     for brow, face in skin.GLUED.items():
         assert skin.MOTION[skin.region(brow)] == skin.MOTION[skin.region(face)]
@@ -177,6 +180,7 @@ def test_every_shell_belongs_to_one_motion_region():
         "morty hair back": "head",
         "morty L brow": "head",
         "morty chin": "jaw",
+        "morty mouth": "jaw",
         "morty L upper lid cover": "L upper lid",
         "morty R lower lid cover": "R lower lid",
         "L eyeball cap": "L eye",

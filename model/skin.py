@@ -205,8 +205,10 @@ OPENINGS = {
 
 # {Shell: the Shell it is glued to}, keyed there by its own outline and never off it (#51: not held by magnets
 # alone): each of Morty's brows laid on his face, in a bed in its wall (Cansin, 2026-11-28; model/morty/shells.py),
-# and each pupil in its eyeball cap's seat (#1149, model/printed/skin.py). A brow is 8 mm across and a Seat 14
+# each pupil in its eyeball cap's seat (#1149, model/printed/skin.py), and his mouth in his chin (#1148,
+# model/morty/shells.py). A brow is 8 mm across and a Seat 14
 GLUED = {f"morty {s} brow": "morty face" for s in "LR"} | {f"{s} pupil": f"{s} eyeball cap" for s in "LR"}
+GLUED["morty mouth"] = "morty chin"
 # Every Shell: the eyeball caps and their pupils and each Skin's (g.SHELLS), whether Seats hold it, glue does or
 # nothing yet. A document's parts are sorted by it (the bones' finish, the bare pictures, the gates on a worn Shell)
 SHELLS = list(
@@ -232,7 +234,7 @@ MOTION = {
     **dict.fromkeys(("shoulders", "torso")),
 }
 # {a word of a Shell's name: its region}, an eye's or a lid's after the Shell's side
-_WORDS = {"face": "head", "hair": "head", "brow": "head", "chin": "jaw", "shirt": "torso"}
+_WORDS = {"face": "head", "hair": "head", "brow": "head", "chin": "jaw", "mouth": "jaw", "shirt": "torso"}
 _WORDS |= {"pupil": "eye", "eyeball": "eye", "upper": "upper lid", "lower": "lower lid"}
 
 

@@ -207,9 +207,9 @@ def test_the_palettes_table_names_each_colour_groups_bambu_filament_from_the_mod
         # each eye's cap and the liner inside it (#967)
         "| Skin | morty | eye whites | L eyeball cap, R eyeball cap, L eye liner, R eye liner |"
         " PLA Basic Jade White (10100) | #FFFFFF |",
-        # Morty's Shells, cut from his Sculpt (#850)
-        "| Skin | morty | hair | morty hair crown, morty hair back, morty L brow, morty R brow | PLA Basic Cocoa Brown"
-        " (10802) | #6F5034 |",
+        # Morty's Shells, cut from his Sculpt (#850), and his mouth in the chin (#1148)
+        "| Skin | morty | hair | morty hair crown, morty hair back, morty L brow, morty R brow, morty mouth |"
+        " PLA Basic Cocoa Brown (10802) | #6F5034 |",
         "| Skin | default | face | L upper lid, L lower lid, R upper lid, R lower lid, morty face, morty chin |"
         " PLA Pure Milky Pink (17200) | #F7CED7 |",
         "| Skin | default | accessories |  | PLA Pure Apricot (17300) | #FFB673 |",
