@@ -24,13 +24,13 @@ jobs:
     steps:
       - name: Scan the image
         id: scan
-        uses: anchore/scan-action@27805bf3b4e84b4a5c980df22ed233c00390a439   # v7.4.2
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6   # v7.4.3
         with:
           image: ghcr.io/yellow-pine/noggin-ci-${{ matrix.image }}:main
           fail-build: false   # the Security tab tracks them
           only-fixed: true
       - name: Upload the findings
-        uses: github/codeql-action/upload-sarif@6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee   # v4.39.0
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934   # v4.39.5
         with:
           sarif_file: ${{ steps.scan.outputs.sarif }}
           category: image-${{ matrix.image }}
