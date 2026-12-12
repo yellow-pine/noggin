@@ -59,7 +59,7 @@ jobs:
         run: python3 scripts/pr_issue.py <<<"$BODY"
       - name: Review the dependencies
         if: ${{ !cancelled() && !github.event.pull_request.draft }}
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294   # v5.0.0
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec   # v5.0.1
         with:
           fail-on-severity: low   # the action's default: any known vulnerability fails
           comment-summary-in-pr: on-failure   # a failing PR gets the findings as a comment (a 403 only warns)
