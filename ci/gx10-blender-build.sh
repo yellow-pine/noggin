@@ -1,8 +1,8 @@
 #!/bin/sh
 # Build the pinned native worker inside gx10-blender.Dockerfile, with /work persisted across attempts.
 set -eu
-BLENDER=5.3.0
-BLENDER_SOURCE_SHA256=a8faedaef3e8bcf1465ec3f672733b94854ff75b8c1755dcf43424af8bcacab2
+BLENDER=5.3.1
+BLENDER_SOURCE_SHA256=784779a55687f1aeefecf5505c53fb4dc33825835f8423893cca60100b454b4d
 cd /work
 export LD_LIBRARY_PATH="/work/deps/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 exec 9>/work/install.lock
